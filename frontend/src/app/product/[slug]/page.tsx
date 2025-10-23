@@ -1,0 +1,283 @@
+"use client";
+
+import { useEffect, useState, use } from "react";
+import { useRouter } from "next/navigation";
+import { getProductBySlug, fetchProducts, getRelatedProducts } from "@/api/products";
+import Breadcrumb from "@/app/components/layout/user/Breadcrumb";
+import ProductCard from "@/app/components/layout/user/ProductCard";
+
+import { addToCartAPI } from "@/api/carts";
+import { getCustomerIdFromToken } from "@/api/customers";
+
+import Image from 'next/image';
+import ImageSlider from "../ImageSlider";
+import { Grid, Stack } from '@mui/material';
+
+import { motion } from "framer-motion";
+import { Plus, Minus } from "lucide-react";
+import KeyboardArrowRightIcon from '@mui/icons-material/KeyboardArrowRight';
+import ShoppingCartRoundedIcon from '@mui/icons-material/ShoppingCartRounded';
+import { Swiper, SwiperSlide } from "swiper/react";
+import "swiper/css";
+
+export default function ProductDetailPage({ params }: { params: Promise<{ slug: string }> }) {
+    const router = useRouter();
+    const [product, setProduct] = useState<any>(null);
+    const [relatedProducts, setRelatedProducts] = useState<any[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [quantity, setQuantity] = useState(1);
+    const [isAdding, setIsAdding] = useState(false);
+
+    const { slug } = use(params);
+    useEffect(() => {
+        const fetchProduct = async () => {
+            if (!slug) return;
+            const data = await getProductBySlug(slug);
+            if (!data) return;
+            setProduct(data);
+
+            const related = await getRelatedProducts(data.id);
+            setRelatedProducts(related);
+            setLoading(false);
+        };
+        fetchProduct();
+    }, [slug]);
+
+    if (loading || !product) return <div>Loading...</div>;
+
+    const breadcrumbItems = [
+        { name: product.category?.name || "Sản phẩm", href: `/shop?categoryName=${product.category?.name}` },
+        { name: product.name, href: `/product/${product.slug}` },
+    ];
+
+    const isAccessory = product.category?.name === "Accessory";
+    const format = product.detail?.format;
+    const isSpecialFormat = (format === "Merchandise" || format === "Light stick");
+    const shouldShowArtist = !(isAccessory && isSpecialFormat) && product.artist?.name;
+
+    const handleAddToCart = async () => {
+        if (isAdding || !product) return;
+        setIsAdding(true);
+
+        const token = localStorage.getItem("token");
+        const dispatchCartUpdateEvent = () => {
+            window.dispatchEvent(new CustomEvent('cartUpdated', { detail: { openPopover: true } }));
+        };
+        // Người dùng chưa đăng nhập
+        if (!token) {
+            const cart = JSON.parse(localStorage.getItem("cart") || "[]");
+
+            const existingItem = cart.find((item: any) => item.productId === product.id);
+            if (existingItem) {
+                existingItem.quantity += quantity;
+            } else {
+                cart.push({
+                    productId: product.id,
+                    quantity,
+                    name: product.name,
+                    price: product.price,
+                    image: product.images[0]?.url
+                });
+            }
+
+            localStorage.setItem("cart", JSON.stringify(cart));
+            dispatchCartUpdateEvent();
+            setIsAdding(false);
+            return;
+        }
+
+        // Người dùng đã đăng nhập
+        try {
+            const customerId = await getCustomerIdFromToken(token);
+            if (!customerId) {
+                throw new Error("Không thể xác định được khách hàng.");
+            }
+            await addToCartAPI(customerId, product.id, quantity, token);
+            dispatchCartUpdateEvent();
+        } catch (err) {
+            console.error(err);
+        } finally {
+            setIsAdding(false);
+        }
+    };
+    return (
+        <div className="container mx-auto px-10">
+            <Breadcrumb items={breadcrumbItems} />
+            <Grid container>
+                <Grid size={{ xs: 12, md: 6 }}>
+                    <ImageSlider
+                        images={product.images || []}
+                        productName={product.name}
+                    />
+                </Grid>
+                <Grid size={{ xs: 12, md: 6 }} sx={{ paddingLeft: "20px" }}>
+                    <Stack spacing={1}>
+                        <h1 className="text-3xl font-bold uppercase text-gray-800">{shouldShowArtist && `${product.artist.name} - `}{product.name}</h1>
+                        <p className="text-3xl text-dark-pink font-bold">
+                            {product.price.toLocaleString("vi-VN")} VND
+                        </p>
+                        {/* Thông tin chi tiết */}
+                        <div>
+                            <ul className="text-gray-700 text-sm space-y-1">
+                                {product.detail?.format && <li>Loại sản phẩm: <span className="font-semibold text-gray-800">{product.detail.format}</span></li>}
+                                {product.detail?.version && <li>Phiên bản: <span className="font-semibold text-gray-800">{product.detail.version}</span></li>}
+                                <li>Ngày phát hành: <span className="font-semibold text-gray-800">{new Date(product.releaseDate).toLocaleDateString("vi-VN")}</span></li>
+                                <li>Tình trạng: <span className={`font-semibold ${product.stock > 0 ? "text-emerald-600" : "text-red-600"}`}>{product.stock > 0 ? "Còn hàng" : "Hết hàng"}</span></li>
+                            </ul>
+                        </div>
+                        <div className="flex gap-2 items-center">
+                            <span className="text-gray-800 text-sm">Số lượng:</span>
+                            <div className="flex items-center border border-gray-800 rounded-full">
+                                <button
+                                    className="p-1 py-3 px-3 text-gray-800 hover:bg-gray-100 rounded-l-full disabled:opacity-50"
+                                    disabled={quantity <= 1}
+                                    onClick={() => setQuantity(prev => Math.max(prev - 1, 1))}
+                                >
+                                    <Minus size={16} />
+                                </button>
+                                <span className="px-4 text-gray-800">{quantity}</span>
+                                <button
+                                    className="p-1 py-3 px-3 text-gray-800 hover:bg-gray-100 rounded-r-full disabled:opacity-50"
+                                    disabled={quantity >= product.stock}
+                                    onClick={() => setQuantity(prev => Math.min(prev + 1, product.stock))}
+                                >
+                                    <Plus size={16} />
+                                </button>
+                            </div>
+                        </div>
+                        <div className="flex gap-3 font-medium">
+                            <motion.button
+                                whileHover={{ scale: 1.05 }}
+                                whileTap={{ scale: 0.9 }}
+                                transition={{ type: "spring", stiffness: 300 }}
+                                className="bg-dark-pink text-white px-10 py-2 rounded-full hover:bg-rose-300">
+                                MUA NGAY
+                            </motion.button>
+                            <motion.button
+                                whileHover={{ scale: 1.05 }}
+                                whileTap={{ scale: 0.9 }}
+                                transition={{ type: "spring", stiffness: 300 }}
+                                onClick={handleAddToCart}
+                                disabled={isAdding || product.stock === 0}
+                                className="flex items-center text-dark-pink border-2 border-dark-pink px-6 py-2 rounded-full hover:bg-rose-300 hover:border-rose-300 hover:text-white"
+                            >
+                                <ShoppingCartRoundedIcon className="ml-[-8px] mr-1" />
+                                {isAdding ? "ĐANG THÊM..." : "THÊM VÀO GIỎ HÀNG"}
+                            </motion.button>
+
+                        </div>
+                        <div className="text-sm  pt-3">
+                            <h2 className="text-base text-gray-700 font-bold mb-2 border-b-2 border-dark-pink inline-block">Mô tả sản phẩm</h2>
+                            <p className="text-gray-800 leading-relaxed whitespace-pre-wrap">{product.description}</p>
+                        </div>
+                    </Stack>
+                </Grid>
+            </Grid>
+            <Grid container spacing={5}>
+                <Grid size={{ xs: 12, md: 6 }}>
+                    {product.detail?.components?.length > 0 && (
+                        <div>
+                            {product.detail?.components.map((compUrl: string, idx: number) => (
+                                <div key={idx} className="w-full">
+                                    <Image
+                                        src={compUrl}
+                                        alt={`Component ${idx + 1}`}
+                                        width={800}
+                                        height={0}
+                                        className="rounded-xl shadow-md w-full h-auto object-contain"
+                                    />
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </Grid>
+
+                <Grid size={{ xs: 12, md: 6 }}>
+                    <div className="space-y-5">
+                        {product.detail?.trackList?.length > 0 && (
+                            <div>
+                                <h2 className="text-base text-gray-700 font-bold mb-3 border-b-2 border-dark-pink inline-block">
+                                    Tracklist
+                                </h2>
+                                <ol className="columns-2 text-gray-800 space-y-2">
+                                    {product.detail.trackList.map((track: string, idx: number) => (
+                                        <li key={idx} className="break-inside-avoid flex items-start text-sm">
+                                            <span className="mr-1 text-gray-800">{idx + 1}.</span>
+                                            <span className="flex-1">{track}</span>
+                                        </li>
+                                    ))}
+                                </ol>
+                            </div>
+                        )}
+                        {product.detail?.spotifyEmbed && (
+                            <div>
+                                <iframe
+                                    data-testid="embed-iframe"
+                                    style={{ borderRadius: "12px" }}
+                                    src={product.detail.spotifyEmbed}
+                                    width="100%"
+                                    height="152"
+                                    frameBorder="0"
+                                    allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                                    allowFullScreen
+                                    loading="lazy"
+                                    className="shadow-lg"
+                                />
+                            </div>
+                        )}
+                        {product.detail?.youtubeVideo && (
+                            <div className="mb-8">
+                                <div className="relative w-full aspect-video">
+                                    <iframe
+                                        src={product.detail.youtubeVideo}
+                                        title="YouTube video"
+                                        frameBorder="0"
+                                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                                        referrerPolicy="strict-origin-when-cross-origin"
+                                        allowFullScreen
+                                        className="absolute inset-0 w-full h-full rounded-xl shadow-xl"
+                                    />
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                </Grid>
+            </Grid>
+            <div className="pt-10">
+                <div className="flex items-center gap-4 w-full">
+                    <p className="text-start text-gray-800 font-rowdies text-3xl whitespace-nowrap">
+                        Sản phẩm liên quan
+                    </p>
+                    <div className="flex-1 h-[3px] bg-gradient-to-r from-gray-800 via-[#C26C85] to-[#C26C85] rounded-full" />
+                    <motion.button
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.9 }}
+                        transition={{ type: "spring", stiffness: 300 }}
+                        onClick={() => router.push(`/shop?categoryName=${product.category?.name}`)}
+                        className="border-2 border-dark-pink text-medium hover:bg-rose-300 hover:border-rose-300 hover:text-white text-dark-pink py-2 px-6 pr-3 rounded-full transition-colors"
+                    >
+                        Xem thêm <KeyboardArrowRightIcon />
+                    </motion.button>
+                </div>
+                <div className="container mt-4">
+                    <Swiper
+                        spaceBetween={16}
+                        slidesPerView={1}
+                        loop={true}
+                        breakpoints={{
+                            640: { slidesPerView: 2 },
+                            1024: { slidesPerView: 5 },
+                        }}
+                    >
+                        {relatedProducts.map((item) => (
+                            <SwiperSlide key={item.id} className="grid grid-cols-5 gap-4">
+                                <ProductCard product={item} />
+                            </SwiperSlide>
+                        ))}
+                    </Swiper>
+                </div>
+            </div>
+        </div>
+    );
+}

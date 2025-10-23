@@ -1,0 +1,172 @@
+const Order = require("../models/OrderModel");
+const Payment = require("../models/PaymentModel");
+const Product = require("../models/ProductModel");
+const Customer = require("../models/CustomerModel");
+const Address = require("../models/AddressModel");
+const Cart = require("../models/CartModel");
+const Voucher = require("../models/VoucherModel");
+const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY);
+
+const OrderController = {
+    createOrder: async (req, res) => {
+        try {
+            const { customerId, items, shippingAddressId, paymentIntentId, voucherId, discountAmount } = req.body;
+            if (!customerId || !items || !shippingAddressId || !paymentIntentId) {
+                return res.status(400).json({ success: false, message: "Thiếu thông tin cần thiết để tạo đơn hàng." });
+            }
+
+            const customer = await Customer.findById(customerId);
+            if (!customer) {
+                return res.status(404).json({ success: false, message: "Không tìm thấy khách hàng." });
+            }
+
+            const address = await Address.findById(shippingAddressId);
+            if (!address) {
+                return res.status(404).json({ success: false, message: "Không tìm thấy địa chỉ giao hàng." });
+            }
+
+            let paymentIntent;
+            let paymentStatus = "canceled";
+            try {
+                paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
+                if (paymentIntent && paymentIntent.status === "succeeded") {
+                    paymentStatus = "succeeded";
+                }
+            } catch (err) {
+                console.warn("Không thể lấy PaymentIntent:", err.message);
+            }
+
+            const orderStatus = paymentStatus === "succeeded" ? "Pending" : "Failed";
+
+            let totalAmount = 0;
+            const shippingFee = 20000;
+            const orderedItems = [];
+
+            for (const item of items) {
+                const productId = item.product?._id || item.product || item.productId || item.id;
+                const product = await Product.findById(productId);
+
+                if (!productId) {
+                    return res.status(400).json({ success: false, message: "Thiếu productId trong item" });
+                }
+                if (!product) {
+                    return res.status(404).json({ success: false, message: "Không tìm thấy sản phẩm" });
+                }
+
+                const priceAtOrder = product.price;
+                totalAmount += priceAtOrder * item.quantity;
+
+                orderedItems.push({
+                    product: product._id,
+                    quantity: item.quantity,
+                    price: priceAtOrder,
+                });
+            }
+
+            const subtotal = totalAmount;
+            const finalDiscountAmount = discountAmount || 0;
+            const finalTotalAmount = subtotal + shippingFee - finalDiscountAmount;
+
+            // Tạo Order + statusHistory
+            const newOrder = new Order({
+                customer: customerId,
+                items: orderedItems,
+                shippingAddress: shippingAddressId,
+                subtotal,
+                shippingFee,
+                voucher: voucherId || null, // ✅ LƯU VOUCHER
+                discountAmount: finalDiscountAmount, // ✅ LƯU SỐ TIỀN GIẢM
+                totalAmount: finalTotalAmount, // ✅ LƯU TỔNG TIỀN MỚI
+                status: orderStatus,
+                statusHistory: [{ status: orderStatus }],
+            });
+            await newOrder.save();
+
+            // Tạo Payment gắn với Order
+            const newPayment = new Payment({
+                order: newOrder._id,
+                stripePaymentIntentId: paymentIntentId,
+                amount: finalTotalAmount,
+                currency: "vnd",
+                status: paymentStatus,
+            });
+            await newPayment.save();
+            newOrder.payment = newPayment._id;
+            await newOrder.save();
+
+            if (paymentStatus === "succeeded") {
+                const stockUpdatePromises = orderedItems.map(item =>
+                    Product.findByIdAndUpdate(item.product, { $inc: { stock: -item.quantity } })
+                );
+                await Promise.all(stockUpdatePromises);
+
+                const cart = await Cart.findOne({ customer: customerId });
+                if (cart) {
+                    const productIdsOrdered = new Set(items.map(i => i.id));
+                    cart.items = cart.items.filter(ci => !productIdsOrdered.has(ci.product.toString()));
+                    await cart.save();
+                }
+                if (voucherId && finalDiscountAmount > 0) {
+                    await Voucher.findByIdAndUpdate(voucherId, { $inc: { usedCount: 1 } });
+                }
+            }
+
+            return res.status(201).json({
+                success: true,
+                message:
+                    paymentStatus === "succeeded"
+                        ? "Tạo đơn hàng thành công!"
+                        : "Thanh toán thất bại, đơn hàng vẫn được lưu với trạng thái Failed.",
+                data: newOrder,
+            });
+
+        } catch (err) {
+            console.error("Lỗi khi tạo đơn hàng:", err);
+            res.status(500).json({ success: false, message: "Lỗi máy chủ nội bộ khi tạo đơn hàng." });
+        }
+    },
+
+    getOrdersByCustomer: async (req, res) => {
+        try {
+            const customerId = req.params.customerId;
+            const orders = await Order.find({ customer: customerId })
+                .populate("payment", "status amount")
+                .populate("shippingAddress")
+                .populate("statusHistory")
+                .sort({ createdAt: -1 });
+
+            if (!orders) {
+                return res.json({ success: true, data: orders });
+            }
+            res.json({ success: true, data: orders });
+        } catch (error) {
+            res.status(500).json({ success: false, message: error.message });
+        }
+    },
+
+    getOrderById: async (req, res) => {
+        try {
+            const order = await Order.findById(req.params.id)
+                .populate({
+                    path: "customer",
+                    populate: { path: "user", select: "name email" }
+                })
+                .populate("shippingAddress")
+                .populate("statusHistory")
+                .populate("payment", "status amount")
+                .populate("voucher", "voucherCode")
+                .populate({
+                    path: "items.product",
+                    select: "name images slug",
+                });
+            if (!order) {
+                return res.status(404).json({ success: false, message: "Không tìm thấy đơn hàng." });
+            }
+            res.json({ success: true, data: order });
+        } catch (error) {
+            res.status(500).json({ success: false, message: error.message });
+        }
+    }
+};
+
+module.exports = OrderController;
