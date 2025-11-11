@@ -192,7 +192,7 @@ export default function Addresses() {
                 Địa chỉ giao hàng
             </Typography>
             {/* Danh sách */}
-            <div className="bg-white rounded-xl py-6 grid grid-cols-2 gap-4">
+            <div className="bg-white rounded-xl py-2 grid grid-cols-2 gap-4">
                 {renderContent()}
 
                 <Button

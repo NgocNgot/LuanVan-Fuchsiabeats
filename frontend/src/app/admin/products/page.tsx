@@ -271,7 +271,7 @@ export default function ProductManagementPage() {
         {
             field: "actions",
             headerName: "Hành Động",
-            minWidth: 180,
+            minWidth: 140,
             sortable: false,
             align: "center",
             headerAlign: "center",
@@ -279,17 +279,17 @@ export default function ProductManagementPage() {
                 <Box>
                     <Tooltip title="Xem chi tiết">
                         <IconButton component={Link} href={`/product/${params.row.slug}`} target="_blank">
-                            <Visibility />
+                            <Visibility fontSize="small" />
                         </IconButton>
                     </Tooltip>
                     <Tooltip title="Chỉnh sửa">
                         <IconButton onClick={() => handleEditClick(params.row as Product)} disabled={!hasPermission}>
-                            <Edit />
+                            <Edit fontSize="small" />
                         </IconButton>
                     </Tooltip>
                     <Tooltip title="Xóa">
                         <IconButton onClick={() => handleDeleteClick(params.row.id)} color="error" disabled={!hasPermission}>
-                            <Delete />
+                            <Delete fontSize="small" />
                         </IconButton>
                     </Tooltip>
                 </Box>
@@ -423,6 +423,12 @@ export default function ProductManagementPage() {
                     pageSizeOptions={[10, 25, 50]}
                     rowHeight={68}
                     sx={{
+                        '& .MuiDataGrid-cell:focus-within, & .MuiDataGrid-cell:focus': {
+                            outline: 'none !important',
+                        },
+                        '& .MuiDataGrid-columnHeader:focus-within, & .MuiDataGrid-columnHeader:focus': {
+                            outline: 'none !important',
+                        },
                         '& .MuiDataGrid-cell':
                             { display: 'flex', alignItems: 'center' },
                         '& .MuiDataGrid-cell:not(.MuiDataGrid-cell--textLeft)': {

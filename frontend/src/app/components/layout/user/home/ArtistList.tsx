@@ -39,12 +39,9 @@ export default function ArtistList() {
             {/* Nghệ sĩ section */}
             <div className="flex items-center gap-4 md:gap-20 px-4 md:px-30 pb-10 pt-4 overflow-hidden">
                 {/* Title as Link */}
-                <Link
-                    href="/artists"
-                    className="font-rowdies text-gray-800 text-3xl whitespace-nowrap transition-all duration-300 delay-150 hover:text-[#c26c85] hover:text-shadow-lg"
-                >
+                <p className="font-rowdies text-gray-800 text-3xl whitespace-nowrap">
                     Nghệ sĩ
-                </Link>
+                </p>
                 <div className="h-30 w-[2px] bg-gray-600"></div>
 
                 {/* Artist Swiper */}

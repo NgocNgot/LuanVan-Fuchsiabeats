@@ -11,8 +11,8 @@ var indexRouter = require('./routes/index');
 var sliderRouter = require('./routes/SliderRoute');
 var categoryRouter = require('./routes/CategoryRoute');
 var productRouter = require('./routes/ProductRoute');
-var eventRouter = require('./routes/EventRoute');
 var artistRouter = require('./routes/ArtistRoute');
+var roleRouter = require('./routes/RoleRoute');
 var userRouter = require('./routes/UserRoute');
 var customerRouter = require('./routes/CustomerRoute');
 var addressRouter = require('./routes/AddressRoute');
@@ -22,6 +22,14 @@ var paymentRouter = require('./routes/PaymentRoute');
 var voucherRouter = require('./routes/VoucherRoute');
 var uploadRouter = require('./routes/UploadRoute');
 
+var eventRouter = require('./routes/EventRoute');
+var zoneRouter = require('./routes/ZoneRoute');
+var seatRouter = require('./routes/SeatRoute');
+var stageRouter = require('./routes/StageRoute');
+var eventSeatRouter = require('./routes/EventSeatRoute');
+var ticketRouter = require('./routes/TicketRoute');
+var bookingRouter = require('./routes/BookingRoute');
+
 var app = express();
 
 // view engine setup
@@ -29,7 +37,7 @@ app.set('views', path.join(__dirname, 'views'));
 app.set('view engine', 'ejs');
 
 app.use(cors({
-  origin: "http://localhost:3000", // domain frontend
+  origin: "http://localhost:3000",
   credentials: true
 }));
 
@@ -43,8 +51,8 @@ app.use('/', indexRouter);
 app.use('/api/sliders', sliderRouter);
 app.use('/api/categories', categoryRouter);
 app.use('/api/products', productRouter);
-app.use('/api/events', eventRouter);
 app.use('/api/artists', artistRouter);
+app.use('/api/roles', roleRouter);
 app.use('/api/users', userRouter);
 app.use('/api/customers', customerRouter);
 app.use('/api/addresses', addressRouter);
@@ -53,6 +61,14 @@ app.use('/api/orders', orderRouter);
 app.use('/api/payments', paymentRouter);
 app.use('/api/vouchers', voucherRouter);
 app.use('/api/upload', uploadRouter);
+
+app.use('/api/events', eventRouter);
+app.use('/api/zones', zoneRouter);
+app.use('/api/seats', seatRouter);
+app.use('/api/stages', stageRouter);
+app.use('/api/event-seats', eventSeatRouter);
+app.use('/api/tickets', ticketRouter);
+app.use('/api/bookings', bookingRouter);
 
 mongoose.connect(process.env.MONGO_URI)
   .then(() => console.log("MongoDB connected"))

@@ -26,7 +26,6 @@ export async function fetchVouchers(): Promise<Voucher[]> {
     cache: "no-store",
   });
 
-  // Map backend fields (_id, etc.) to frontend type
   return json.data.map((item: any) => ({
     id: item._id,
     description: item.description,
@@ -34,8 +33,8 @@ export async function fetchVouchers(): Promise<Voucher[]> {
     discountValue: item.discountValue,
     maxDiscountAmount: item.maxDiscountAmount,
     minOrderAmount: item.minOrderAmount,
-    startDate: new Date(item.startDate), // Convert string to Date
-    endDate: new Date(item.endDate), // Convert string to Date
+    startDate: new Date(item.startDate),
+    endDate: new Date(item.endDate),
     isActive: item.isActive,
     usageLimit: item.usageLimit,
     usedCount: item.usedCount,
@@ -45,9 +44,6 @@ export async function fetchVouchers(): Promise<Voucher[]> {
   }));
 }
 
-/**
- * Lấy voucher bằng ID
- */
 export async function getVoucherById(id: string): Promise<Voucher> {
   const json = await apiFetch<{ data: any }>(`/api/vouchers/${id}`, {
     cache: "no-store",
@@ -72,9 +68,6 @@ export async function getVoucherById(id: string): Promise<Voucher> {
   };
 }
 
-/**
- * Tạo voucher mới (yêu cầu token)
- */
 export const createVoucher = async (
   voucherData: Partial<Voucher>,
   token: string
@@ -85,7 +78,6 @@ export const createVoucher = async (
     token,
     voucherData
   );
-  // Map _id from response
   return {
     ...res.data,
     id: res.data._id,
@@ -94,9 +86,6 @@ export const createVoucher = async (
   };
 };
 
-/**
- * Cập nhật voucher (yêu cầu token)
- */
 export const updateVoucher = async (
   id: string,
   voucherData: Partial<Voucher>,
@@ -108,7 +97,6 @@ export const updateVoucher = async (
     token,
     voucherData
   );
-  // Map _id from response
   return {
     ...res.data,
     id: res.data._id,
@@ -117,9 +105,6 @@ export const updateVoucher = async (
   };
 };
 
-/**
- * Xóa voucher (yêu cầu token)
- */
 export const deleteVoucher = async (
   id: string,
   token: string

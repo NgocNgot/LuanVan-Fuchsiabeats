@@ -33,3 +33,29 @@ export const createPaymentIntentAPI = async (items: CartItemForPayment[]) => {
     throw error;
   }
 };
+
+export const createBookingPaymentIntentAPI = async (seatIds: string[]) => {
+  const token = Cookies.get("token");
+  if (!token) {
+    throw new Error("Authentication token not found.");
+  }
+
+  try {
+    const response = await axios.post(
+      `${API_URL}/booking-intent`, // Endpoint đã định nghĩa ở backend
+      { seatIds },
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+    return response.data;
+  } catch (error: any) {
+    console.error(
+      "Lỗi khi tạo Payment Intent (Booking):",
+      error.response?.data || error.message
+    );
+    throw error.response?.data || error;
+  }
+};

@@ -2,12 +2,17 @@
 
 import { useEffect, useState, use } from "react";
 import { useRouter } from "next/navigation";
-import { getProductBySlug, fetchProducts, getRelatedProducts } from "@/api/products";
+import Cookies from "js-cookie";
+import { getProductBySlug, getRelatedProducts } from "@/api/products";
 import Breadcrumb from "@/app/components/layout/user/Breadcrumb";
 import ProductCard from "@/app/components/layout/user/ProductCard";
+import LoginModal from "@/app/components/layout/user/LoginModal";
+import RegisterModal from "@/app/components/layout/user/RegisterModal";
+import { ProductPageVoucher } from "@/app/components/layout/user/VoucherTicket";
 
 import { addToCartAPI } from "@/api/carts";
 import { getCustomerIdFromToken } from "@/api/customers";
+import { useAuth } from "@/context/AuthContext";
 
 import Image from 'next/image';
 import ImageSlider from "../ImageSlider";
@@ -22,11 +27,15 @@ import "swiper/css";
 
 export default function ProductDetailPage({ params }: { params: Promise<{ slug: string }> }) {
     const router = useRouter();
+    const { user } = useAuth();
     const [product, setProduct] = useState<any>(null);
     const [relatedProducts, setRelatedProducts] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [quantity, setQuantity] = useState(1);
     const [isAdding, setIsAdding] = useState(false);
+
+    const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+    const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
 
     const { slug } = use(params);
     useEffect(() => {
@@ -59,12 +68,12 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
         if (isAdding || !product) return;
         setIsAdding(true);
 
-        const token = localStorage.getItem("token");
+        const token = Cookies.get("token");
         const dispatchCartUpdateEvent = () => {
             window.dispatchEvent(new CustomEvent('cartUpdated', { detail: { openPopover: true } }));
         };
         // Người dùng chưa đăng nhập
-        if (!token) {
+        if (!user) {
             const cart = JSON.parse(localStorage.getItem("cart") || "[]");
 
             const existingItem = cart.find((item: any) => item.productId === product.id);
@@ -86,6 +95,12 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
             return;
         }
 
+        if (!token) {
+            console.error("User logged in but token not found.");
+            setIsAdding(false);
+            return;
+        }
+
         // Người dùng đã đăng nhập
         try {
             const customerId = await getCustomerIdFromToken(token);
@@ -100,6 +115,33 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
             setIsAdding(false);
         }
     };
+    const handleBuyNow = () => {
+        if (!product || product.stock === 0) return;
+
+        // Kiểm tra đăng nhập
+        if (user) {
+            // Đã đăng nhập -> đi tới trang order
+            const itemToCheckout = {
+                id: product.id,
+                name: product.name,
+                image: product.images[0]?.url || "/placeholder.png",
+                quantity: quantity, // Lấy từ state
+                price: product.price,
+                stock: product.stock,
+                artist: product.artist ? { name: product.artist.name } : undefined,
+            };
+
+            sessionStorage.setItem(
+                "selectedCartItems",
+                JSON.stringify([itemToCheckout])
+            );
+            router.push("/order");
+        } else {
+            // Chưa đăng nhập -> mở modal
+            setIsLoginModalOpen(true);
+        }
+    };
+
     return (
         <div className="container mx-auto px-10">
             <Breadcrumb items={breadcrumbItems} />
@@ -116,8 +158,9 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
                         <p className="text-3xl text-dark-pink font-bold">
                             {product.price.toLocaleString("vi-VN")} VND
                         </p>
+
                         {/* Thông tin chi tiết */}
-                        <div>
+                        <div className="flex gap-2">
                             <ul className="text-gray-700 text-sm space-y-1">
                                 {product.detail?.format && <li>Loại sản phẩm: <span className="font-semibold text-gray-800">{product.detail.format}</span></li>}
                                 {product.detail?.version && <li>Phiên bản: <span className="font-semibold text-gray-800">{product.detail.version}</span></li>}
@@ -125,6 +168,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
                                 <li>Tình trạng: <span className={`font-semibold ${product.stock > 0 ? "text-emerald-600" : "text-red-600"}`}>{product.stock > 0 ? "Còn hàng" : "Hết hàng"}</span></li>
                             </ul>
                         </div>
+
                         <div className="flex gap-2 items-center">
                             <span className="text-gray-800 text-sm">Số lượng:</span>
                             <div className="flex items-center border border-gray-800 rounded-full">
@@ -150,6 +194,8 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
                                 whileHover={{ scale: 1.05 }}
                                 whileTap={{ scale: 0.9 }}
                                 transition={{ type: "spring", stiffness: 300 }}
+                                onClick={handleBuyNow}
+                                disabled={product.stock === 0}
                                 className="bg-dark-pink text-white px-10 py-2 rounded-full hover:bg-rose-300">
                                 MUA NGAY
                             </motion.button>
@@ -278,6 +324,23 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
                     </Swiper>
                 </div>
             </div>
+            <ProductPageVoucher />
+            <LoginModal
+                open={isLoginModalOpen}
+                onClose={() => setIsLoginModalOpen(false)}
+                onOpenRegister={() => {
+                    setIsLoginModalOpen(false);
+                    setIsRegisterModalOpen(true);
+                }}
+            />
+            <RegisterModal
+                open={isRegisterModalOpen}
+                onClose={() => setIsRegisterModalOpen(false)}
+                onOpenLogin={() => {
+                    setIsRegisterModalOpen(false);
+                    setIsLoginModalOpen(true);
+                }}
+            />
         </div>
     );
 }

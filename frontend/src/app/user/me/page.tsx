@@ -6,18 +6,10 @@ import UserSidebar from "./UserSidebar";
 import Profile from "./Profile";
 import Addresses from "./Addresses";
 import OrdersHistory from "./OrdersHistory";
+import MyTickets from "./MyTickets";
 import Breadcrumb from "@/app/components/layout/user/Breadcrumb";
 
 import { CircularProgress, Typography } from '@mui/material';
-
-
-// Một component tạm thời cho các mục chưa làm
-const Placeholder = ({ title }: { title: string }) => (
-    <div>
-        <Typography variant="h5" component="h1" fontWeight="bold">{title}</Typography>
-        <Typography className="rounded-xl shadow-md p-6">Nội dung cho mục này sẽ được cập nhật sớm.</Typography>
-    </div>
-);
 
 
 function PageContent() {
@@ -33,7 +25,7 @@ function PageContent() {
             case "orders":
                 return <OrdersHistory />;
             case "tickets":
-                return <Placeholder title="Vé của tôi" />;
+                return <MyTickets />;
             default:
                 return <Profile />;
         }

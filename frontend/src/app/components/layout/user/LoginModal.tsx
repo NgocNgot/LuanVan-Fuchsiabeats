@@ -96,6 +96,8 @@ export default function LoginModal({ open, onClose, onOpenRegister }: LoginModal
                 setError("Không tìm thấy tài khoản");
             } else if (msg === "Sai mật khẩu") {
                 setError("Sai mật khẩu");
+            } else if (msg.includes("Vô hiệu hóa")) {
+                setError("Tài khoản của bạn đã bị vô hiệu hóa.");
             } else {
                 setError("Đăng nhập thất bại, vui lòng thử lại.");
                 console.error("Login error:", msg);

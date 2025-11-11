@@ -1,6 +1,7 @@
 import axios from "axios";
 import Cookies from "js-cookie";
 import { Order } from "@/types/Order";
+import { apiFetch, apiMutate } from "../../utils/api";
 
 const API_URL = "http://localhost:8000/api/orders";
 
@@ -80,6 +81,46 @@ export const getOrderByIdAPI = async (orderId: string): Promise<Order> => {
   } catch (error: any) {
     console.error(
       "Lỗi khi lấy chi tiết đơn hàng:",
+      error.response?.data || error.message
+    );
+    throw error;
+  }
+};
+
+export const getAllOrdersAPI = async (token: string): Promise<Order[]> => {
+  try {
+    const res = await apiFetch<{ data: Order[] }>(`/api/orders/all`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      cache: "no-store",
+    });
+    return res.data;
+  } catch (error: any) {
+    console.error(
+      "Lỗi khi lấy tất cả đơn hàng (admin):",
+      error.response?.data || error.message
+    );
+    throw error;
+  }
+};
+
+export const updateOrderStatusAPI = async (
+  orderId: string,
+  status: string,
+  token: string
+): Promise<Order> => {
+  try {
+    const res = await apiMutate<Order>(
+      `/api/orders/${orderId}/status`,
+      "PUT",
+      token,
+      { status }
+    );
+    return res.data;
+  } catch (error: any) {
+    console.error(
+      "Lỗi khi cập nhật trạng thái đơn hàng:",
       error.response?.data || error.message
     );
     throw error;

@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
+import ScrollToTop from "react-scroll-to-top";
+
 import Header from "./components/layout/user/Header";
 import AlbumList from "./components/layout/user/home/AlbumList";
 import AccessoryList from "./components/layout/user/home/AccessoryList";
@@ -127,6 +129,21 @@ export default function Home() {
           </>
         )}
       </div>
+      <ScrollToTop
+        smooth
+        color="#fff"
+        style={{
+          backgroundColor: "#C26C85",
+          borderRadius: "50%",
+          boxShadow: "0 2px 6px rgba(0,0,0,0.2)",
+          width: "45px",
+          height: "45px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: "0px",
+        }}
+      />
     </div>
   );
 }

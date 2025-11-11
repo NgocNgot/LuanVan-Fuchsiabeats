@@ -14,12 +14,11 @@ export interface Voucher {
   usedCount: number;
 }
 
-// Dùng cho response của API /apply
 export interface ApplyVoucherResponse {
-  voucherId: string; // Quan trọng: Thêm ID để gửi lên server khi tạo order
+  voucherId: string;
   voucherCode: string;
   discount: number;
-  finalAmount: number; // Giá trị cuối cùng của đơn hàng
+  finalAmount: number;
   usedCount: number;
   remainingUses: number;
 }

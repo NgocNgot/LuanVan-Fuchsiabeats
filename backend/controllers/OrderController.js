@@ -166,7 +166,112 @@ const OrderController = {
         } catch (error) {
             res.status(500).json({ success: false, message: error.message });
         }
-    }
+    },
+
+    getAllOrders: async (req, res) => {
+        try {
+            const orders = await Order.find({})
+                .populate({
+                    path: "customer",
+                    populate: { path: "user", select: "name email" }
+                })
+                .populate("payment", "status amount")
+                .sort({ createdAt: -1 });
+
+            res.json({ success: true, data: orders });
+        } catch (error) {
+            res.status(500).json({ success: false, message: error.message });
+        }
+    },
+
+    updateOrderStatus: async (req, res) => {
+        try {
+            const { status } = req.body;
+            const orderId = req.params.id;
+            if (!status) {
+                return res.status(400).json({ success: false, message: "Trạng thái là bắt buộc." });
+            }
+            const validStatuses = ["Pending", "Processing", "Shipped", "Delivered", "Cancelled"];
+            if (!validStatuses.includes(status)) {
+                return res.status(400).json({ success: false, message: "Trạng thái không hợp lệ." });
+            }
+
+            const order = await Order.findById(orderId);
+            if (!order) {
+                return res.status(404).json({ success: false, message: "Không tìm thấy đơn hàng." });
+            }
+            const oldStatus = order.status;
+            if (oldStatus === status) {
+                return res.json({ success: true, data: order, message: "Trạng thái không thay đổi." });
+            }
+
+            // Tìm và cập nhật đơn hàng
+            const updatedOrder = await Order.findByIdAndUpdate(
+                orderId,
+                {
+                    $set: { status: status },
+                    $push: {
+                        statusHistory: {
+                            status: status,
+                            timestamp: new Date()
+                        }
+                    }
+                },
+                { new: true }
+            );
+
+            if (!updatedOrder) {
+                return res.status(404).json({ success: false, message: "Không tìm thấy đơn hàng." });
+            }
+
+            try {
+                if (status === "Cancelled" && oldStatus !== "Cancelled") {
+                    const stockRestorePromises = updatedOrder.items.map(item =>
+                        Product.findByIdAndUpdate(item.product, { $inc: { stock: item.quantity } })
+                    );
+                    await Promise.all(stockRestorePromises);
+
+                } else if (oldStatus === "Cancelled" && status !== "Cancelled") {
+                    const stockDeductPromises = updatedOrder.items.map(item =>
+                        Product.findByIdAndUpdate(item.product, { $inc: { stock: -item.quantity } })
+                    );
+                    await Promise.all(stockDeductPromises);
+                }
+            } catch (stockError) {
+                console.error("Lỗi nghiêm trọng khi cập nhật stock:", stockError);
+            }
+
+            if (order.customer) {
+                try {
+                    const customer = await Customer.findById(order.customer);
+                    if (customer) {
+                        const newNotification = {
+                            message: `Đơn hàng #${orderId.slice(-6).toUpperCase()} đã được chuyển sang trạng thái: ${status}`,
+                            orderId: orderId,
+                            oldStatus: oldStatus,
+                            newStatus: status,
+                            isRead: false
+                        };
+
+                        customer.notifications.push(newNotification);
+
+                        if (customer.notifications.length > 20) {
+                            customer.notifications.shift();
+                        }
+
+                        await customer.save();
+                    }
+                } catch (customerError) {
+                    console.error("Lỗi khi cập nhật thông báo cho customer:", customerError);
+                }
+            }
+
+
+            res.json({ success: true, data: updatedOrder, message: "Cập nhật trạng thái thành công." });
+        } catch (error) {
+            res.status(500).json({ success: false, message: "Lỗi máy chủ.", error: error.message });
+        }
+    },
 };
 
 module.exports = OrderController;

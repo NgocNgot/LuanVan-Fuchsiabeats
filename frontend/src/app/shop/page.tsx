@@ -8,14 +8,19 @@ import clsx from "clsx";
 import { Product } from "@/types/Product";
 import { fetchProducts, searchProducts, ProductFilters } from "@/api/products";
 import FilterSidebar from "./FilterSidebar";
+import { VoucherList } from "@/app/components/layout/user/VoucherTicket";
 import ProductCard from "@/app/components/layout/user/ProductCard";
 import Breadcrumb from "../components/layout/user/Breadcrumb";
 
 import { Grid, Pagination } from "@mui/material";
+import ClearOutlinedIcon from '@mui/icons-material/ClearOutlined';
 
 export default function ShopPage() {
     const searchParams = useSearchParams();
     const router = useRouter();
+    useEffect(() => {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }, [searchParams]);
     const [sortOption, setSortOption] = useState("newest");
 
     const categoryName = searchParams.get("categoryName");
@@ -122,10 +127,17 @@ export default function ShopPage() {
             <Breadcrumb items={[{ name: "Cửa hàng", href: "/shop" }]} />
             <Grid container spacing={3} className="pt-3">
                 <Grid size={{ xs: 12, sm: 3 }}>
+
                     <FilterSidebar
                         activeFilters={{ categoryName, format, artistSlug, minPrice, maxPrice, releaseDateTo }}
                         onFilterChange={handleFilterChange}
                     />
+
+
+                    <div className="mt-10">
+                        <VoucherList />
+                    </div>
+
                 </Grid>
                 <Grid size={{ xs: 12, sm: 9 }}>
                     <div
@@ -135,12 +147,24 @@ export default function ShopPage() {
                         )}
                     >
                         {q && (
-                            <h2 className="text-lg font-semibold">
-                                Kết quả tìm kiếm:
-                                <span className="text-dark-pink font-medium ml-2">"{q}"</span>
-                            </h2>
+                            <div className="flex items-center space-x-2">
+                                <h2 className="text-lg font-semibold">
+                                    Kết quả tìm kiếm:
+                                    <span className="text-dark-pink font-medium ml-2">"{q}"</span>
+                                </h2>
+                                <button
+                                    onClick={() => {
+                                        const params = new URLSearchParams(searchParams.toString());
+                                        params.delete("q");
+                                        router.replace(`/shop?${params.toString()}`);
+                                    }}
+                                    className="ml-1 p-1 rounded-full text-gray-500 hover:text-rose-300 transition duration-200"
+                                    title="Xóa tìm kiếm"
+                                >
+                                    <ClearOutlinedIcon fontSize="small" />
+                                </button>
+                            </div>
                         )}
-
                         <div className="flex items-center space-x-2">
                             <label htmlFor="sort" className="text-gray-800 text-sm font-medium">Sắp xếp theo</label>
                             <select

@@ -5,12 +5,17 @@ const PaymentSchema = new mongoose.Schema(
         order: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "Order",
-            required: true,
+            required: false,
+        },
+        booking: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Booking",
+            required: false,
         },
         stripePaymentIntentId: {
             type: String,
             required: true,
-            unique: true,
+            // unique: true,
         },
         status: {
             type: String,

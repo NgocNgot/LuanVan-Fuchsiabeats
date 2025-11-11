@@ -224,17 +224,17 @@ export default function CategoryManagementPage() {
                 <Box>
                     <Tooltip title="Xem sản phẩm">
                         <IconButton onClick={() => handleViewClick(params.row as Category)}>
-                            <Visibility />
+                            <Visibility fontSize="small" />
                         </IconButton>
                     </Tooltip>
                     <Tooltip title="Chỉnh sửa">
                         <IconButton onClick={() => handleEditClick(params.row as Category)} disabled={!hasPermission}> {/* */}
-                            <Edit />
+                            <Edit fontSize="small" />
                         </IconButton>
                     </Tooltip>
                     <Tooltip title="Xóa">
                         <IconButton onClick={() => handleDeleteClick(params.row.id)} color="error" disabled={!hasPermission}> {/* */}
-                            <Delete />
+                            <Delete fontSize="small" />
                         </IconButton>
                     </Tooltip>
                 </Box>
@@ -295,6 +295,12 @@ export default function CategoryManagementPage() {
                     pageSizeOptions={[10, 25, 50]}
                     rowHeight={60}
                     sx={{
+                        '& .MuiDataGrid-cell:focus-within, & .MuiDataGrid-cell:focus': {
+                            outline: 'none !important',
+                        },
+                        '& .MuiDataGrid-columnHeader:focus-within, & .MuiDataGrid-columnHeader:focus': {
+                            outline: 'none !important',
+                        },
                         '& .MuiDataGrid-cell':
                             { display: 'flex', alignItems: 'center' },
                         '& .MuiDataGrid-cell:not(.MuiDataGrid-cell--textLeft)': {
