@@ -21,13 +21,18 @@ export function middleware(req: NextRequest) {
         token,
         process.env.NEXT_PUBLIC_JWT_SECRET!
       );
-
-      if (
-        decoded.role !== "ADMIN" &&
-        decoded.role !== "MANAGER" &&
-        decoded.role !== "STAFF"
-      ) {
-        return NextResponse.redirect(new URL("/", req.url));
+      if (pathname.startsWith("/admin/staff")) {
+        if (decoded.role !== "ADMIN") {
+          return NextResponse.redirect(new URL("/", req.url));
+        }
+      } else {
+        if (
+          decoded.role !== "ADMIN" &&
+          decoded.role !== "MANAGER" &&
+          decoded.role !== "STAFF"
+        ) {
+          return NextResponse.redirect(new URL("/", req.url));
+        }
       }
     } catch (err) {
       console.error("JWT verify error:", err);

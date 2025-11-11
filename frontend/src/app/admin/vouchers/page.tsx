@@ -186,8 +186,6 @@ export default function VoucherManagementPage() {
             const descMatch = voucher.description.toLowerCase().includes(searchText.toLowerCase());
             const textMatch = codeMatch || descMatch;
             const typeMatch = filterDiscountType === 'ALL' || voucher.discountType === filterDiscountType;
-
-            // isActive filter (trạng thái KÍCH HOẠT lưu trong DB)
             const activeDbMatch = filterIsActive === 'ALL' ||
                 (filterIsActive === 'ACTIVE' && voucher.isActive) ||
                 (filterIsActive === 'INACTIVE' && !voucher.isActive);
@@ -206,7 +204,7 @@ export default function VoucherManagementPage() {
             headerAlign: "left",
             align: "left",
             renderCell: (params: GridRenderCellParams) => (
-                <Typography variant="body2" fontWeight="medium" sx={{ pl: 2 }}> {/* Add padding */}
+                <Typography variant="body2" fontWeight="medium" sx={{ pl: 2 }}>
                     {params.value}
                 </Typography>
             )
@@ -268,12 +266,17 @@ export default function VoucherManagementPage() {
             align: 'center',
             renderCell: (params: GridRenderCellParams<Voucher>) => {
                 return (
-                    <Switch
-                        checked={!!params.value}
-                        onChange={(e) => handleToggleActive(params.row.id, e.target.checked)}
-                        disabled={!hasPermission}
-                        color="primary"
-                    />
+                    <Tooltip title={(params.row.isActive ? "Đang hoạt động" : "Bị vô hiệu hóa")}>
+                        <Box>
+                            <Switch
+                                checked={!!params.value}
+                                onChange={(e) => handleToggleActive(params.row.id, e.target.checked)}
+                                disabled={!hasPermission}
+                                color="primary"
+                            />
+                        </Box>
+                    </Tooltip>
+
                 );
             }
         },
@@ -357,15 +360,15 @@ export default function VoucherManagementPage() {
                 </Grid>
                 <Grid size={3}>
                     <FormControl size="small" fullWidth>
-                        <InputLabel>Trạng thái DB</InputLabel>
+                        <InputLabel>Trạng thái</InputLabel>
                         <Select
                             value={filterIsActive}
                             label="Trạng thái DB"
                             onChange={(e) => setFilterIsActive(e.target.value as any)}
                         >
                             <MenuItem value="ALL">Tất cả</MenuItem>
-                            <MenuItem value="ACTIVE">Đang kích hoạt</MenuItem>
-                            <MenuItem value="INACTIVE">Ngừng kích hoạt</MenuItem>
+                            <MenuItem value="ACTIVE">Đang hoạt động</MenuItem>
+                            <MenuItem value="INACTIVE">Bị vô hiệu hóa</MenuItem>
                         </Select>
                     </FormControl>
                 </Grid>
@@ -405,9 +408,15 @@ export default function VoucherManagementPage() {
                     pageSizeOptions={[10, 25, 50]}
                     rowHeight={60}
                     sx={{
+                        '& .MuiDataGrid-cell:focus-within, & .MuiDataGrid-cell:focus': {
+                            outline: 'none !important',
+                        },
+                        '& .MuiDataGrid-columnHeader:focus-within, & .MuiDataGrid-columnHeader:focus': {
+                            outline: 'none !important',
+                        },
                         '& .MuiDataGrid-cell': { display: 'flex', alignItems: 'center' },
                         '& .MuiDataGrid-cell:not(.MuiDataGrid-cell--textLeft)': { justifyContent: 'center' },
-                        '& .MuiDataGrid-columnHeader[data-field="voucherCode"] .MuiDataGrid-columnHeaderTitleContainer': { paddingLeft: '16px' }, // Pad header
+                        '& .MuiDataGrid-columnHeader[data-field="voucherCode"] .MuiDataGrid-columnHeaderTitleContainer': { paddingLeft: '16px' },
                     }}
                 />
             </Box>

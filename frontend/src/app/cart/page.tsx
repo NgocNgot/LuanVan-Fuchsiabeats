@@ -15,6 +15,8 @@ import { getCustomerIdFromToken } from "@/api/customers";
 import { fetchProducts } from "@/api/products";
 
 import Breadcrumb from "@/app/components/layout/user/Breadcrumb";
+import LoginModal from "@/app/components/layout/user/LoginModal";
+import RegisterModal from "@/app/components/layout/user/RegisterModal";
 import { Checkbox, Button, CircularProgress } from "@mui/material";
 import DeleteIcon from '@mui/icons-material/Delete';
 import { Plus, Minus, X } from "lucide-react";
@@ -37,6 +39,8 @@ export default function CartPage() {
     const [dataLoading, setDataLoading] = useState(true);
 
     const router = useRouter();
+    const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+    const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
 
     // Lấy dữ liệu giỏ hàng và thông tin stock sản phẩm
     useEffect(() => {
@@ -191,14 +195,13 @@ export default function CartPage() {
     }
 
     const handleCheckout = () => {
-        // Lọc ra các sản phẩm đã được chọn
-        const itemsToCheckout = cartItems.filter(item => selectedItems.has(item.id));
-
-        // Lưu vào sessionStorage để trang order có thể truy cập
-        sessionStorage.setItem('selectedCartItems', JSON.stringify(itemsToCheckout));
-
-        // Chuyển hướng đến trang đặt hàng
-        router.push('/order');
+        if (user) {
+            const itemsToCheckout = cartItems.filter(item => selectedItems.has(item.id));
+            sessionStorage.setItem('selectedCartItems', JSON.stringify(itemsToCheckout));
+            router.push('/order');
+        } else {
+            setIsLoginModalOpen(true);
+        }
     };
 
     return (
@@ -356,6 +359,24 @@ export default function CartPage() {
                     </div>
                 </>
             )}
+
+            <LoginModal
+                open={isLoginModalOpen}
+                onClose={() => setIsLoginModalOpen(false)}
+                onOpenRegister={() => {
+                    setIsLoginModalOpen(false);
+                    setIsRegisterModalOpen(true);
+                }}
+            />
+            <RegisterModal
+                open={isRegisterModalOpen}
+                onClose={() => setIsRegisterModalOpen(false)}
+                onOpenLogin={() => {
+                    setIsRegisterModalOpen(false);
+                    setIsLoginModalOpen(true);
+                }}
+            />
+
         </div>
     );
 }

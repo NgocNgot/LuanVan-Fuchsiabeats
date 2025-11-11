@@ -101,7 +101,7 @@ function OrderSuccessContent() {
                                     <p className="font-medium line-clamp-1">{product.name}</p>
                                     <p className="text-sm text-gray-500">Số lượng: {item.quantity}</p>
                                 </div>
-                                <p className="font-semibold">{(item.price * item.quantity).toLocaleString("vi-VN")}đ</p>
+                                <p className="font-semibold">{(item.price * item.quantity).toLocaleString("vi-VN")} VND</p>
                             </div>
                         )
                     })}
@@ -145,7 +145,7 @@ function OrderSuccessContent() {
                             </Typography>
                         </div>
                     )}
-                    <div className="flex justify-between font-semibold mt-2 pt-2 border-t"><span>Thành tiền</span><span className="text-dark-pink">{order.totalAmount.toLocaleString("vi-VN")}đ</span></div>
+                    <div className="flex justify-between font-semibold mt-2 pt-2 border-t"><span>Thành tiền</span><span className="text-dark-pink">{order.totalAmount.toLocaleString("vi-VN")} VND</span></div>
                 </Box>
             </div>
 

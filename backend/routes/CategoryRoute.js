@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const CategoryController = require('../controllers/CategoryController');
-const authMiddleware = require('../middlewares/authMiddleware'); // BỔ SUNG
+const authMiddleware = require('../middlewares/authMiddleware');
 const checkPermission = require('../middlewares/checkPermissionMiddleware');
 
 router.get('/', CategoryController.getAllCategories);
@@ -14,7 +14,6 @@ router.post(
     CategoryController.createCategory
 );
 
-// UPDATE
 router.put(
     '/:id',
     authMiddleware,
@@ -22,7 +21,6 @@ router.put(
     CategoryController.updateCategory
 );
 
-// DELETE
 router.delete(
     '/:id',
     authMiddleware,

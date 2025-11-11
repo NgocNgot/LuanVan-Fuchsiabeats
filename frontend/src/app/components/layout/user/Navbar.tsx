@@ -1,20 +1,28 @@
 "use client";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, MouseEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import { TextField, InputAdornment, IconButton, Button, Snackbar, Alert, AlertTitle, Stack, Badge, Popover } from "@mui/material";
+import {
+    TextField, InputAdornment, IconButton, Button, Snackbar, Alert, AlertTitle, Stack,
+    Badge, Popover, Menu, MenuItem, Typography,
+} from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
 import ShoppingCartRoundedIcon from '@mui/icons-material/ShoppingCartRounded';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import PersonRoundedIcon from '@mui/icons-material/PersonRounded';
+import NotificationsRoundedIcon from '@mui/icons-material/NotificationsRounded';
 import { motion, AnimatePresence } from "framer-motion";
 import Cookies from "js-cookie";
 import axios from "axios";
+import { formatDistanceToNow } from 'date-fns';
+import { vi } from 'date-fns/locale';
 
 import { useAuth } from "@/context/AuthContext";
 import { getCartByCustomer } from "@/api/carts";
 import { getCustomerIdFromToken } from "@/api/customers";
+import { getCustomerByUserId, markNotificationsAsReadAPI } from "@/api/customers";
+import { Notification } from "@/types/Customer";
 
 interface NavbarProps {
     onLoginClick: () => void;
@@ -43,6 +51,21 @@ export default function Navbar({ onLoginClick }: NavbarProps) {
     const [cartItems, setCartItems] = useState<CartItemDisplay[]>([]);
     const cartAnchorRef = useRef<HTMLDivElement | null>(null);
     const popoverTimerRef = useRef<NodeJS.Timeout | null>(null);
+    const [isNotifyPopoverOpen, setIsNotifyPopoverOpen] = useState(false);
+    const notifyAnchorRef = useRef<HTMLButtonElement | null>(null);
+    const [notifications, setNotifications] = useState<Notification[]>([]);
+    const [unreadNotifCount, setUnreadNotifCount] = useState(0);
+    const [currentCustomerId, setCurrentCustomerId] = useState<string | null>(null);
+
+    const [profileMenuAnchor, setProfileMenuAnchor] = useState<null | HTMLElement>(null);
+    const isProfileMenuOpen = Boolean(profileMenuAnchor);
+
+    const handleProfileMenuOpen = (event: MouseEvent<HTMLElement>) => {
+        setProfileMenuAnchor(event.currentTarget);
+    };
+    const handleProfileMenuClose = () => {
+        setProfileMenuAnchor(null);
+    };
 
     useEffect(() => {
         const fetchCartData = async () => {
@@ -63,6 +86,15 @@ export default function Navbar({ onLoginClick }: NavbarProps) {
                         setCartItems(formattedItems);
                         setCartItemCount(formattedItems.length);
                     }
+                    const customerData = await getCustomerByUserId(user.id, token);
+                    if (customerData && customerData.notifications) {
+                        setNotifications(customerData.notifications);
+                        const unreadCount = customerData.notifications.filter(
+                            (n: Notification) => !n.isRead
+                        ).length;
+                        setUnreadNotifCount(unreadCount);
+                        setCurrentCustomerId(customerData._id); // Lưu customerId để mark as read
+                    }
                 } else {
                     const localCart = JSON.parse(localStorage.getItem("cart") || "[]");
                     const formattedItems: CartItemDisplay[] = localCart.map((item: any) => ({
@@ -75,11 +107,17 @@ export default function Navbar({ onLoginClick }: NavbarProps) {
                     }));
                     setCartItems(formattedItems);
                     setCartItemCount(formattedItems.length);
+
+                    setNotifications([]);
+                    setUnreadNotifCount(0);
+                    setCurrentCustomerId(null);
                 }
             } catch (error) {
                 console.error("Failed to fetch cart:", error);
                 setCartItems([]);
                 setCartItemCount(0);
+                setNotifications([]);
+                setUnreadNotifCount(0);
             }
         };
 
@@ -184,21 +222,159 @@ export default function Navbar({ onLoginClick }: NavbarProps) {
                     <div className="animate-pulse bg-gray-200 h-10 w-28 rounded-full" />
                 ) :
                     user ? (
-                        <div className="flex items-center gap-3">
-                            <motion.button
-                                whileHover={{ scale: 1.05 }}
-                                whileTap={{ scale: 0.9 }}
-                                transition={{ type: "spring", stiffness: 300 }}
-                                onClick={() => setShowLogoutConfirm(true)}
-                                className="bg-dark-pink text-white px-6 py-2 rounded-full hover:bg-rose-300">
-                                Đăng xuất
-                            </motion.button>
-                            <Link href="/user/me">
-                                <PersonRoundedIcon
-                                    sx={{ fontSize: 32 }}
-                                    className="hover:text-rose-300 text-gray-700 cursor-pointer"
-                                />
-                            </Link>
+                        <div className="flex items-center gap-2">
+                            {/* 1. Icon Thông báo + Popover */}
+                            <IconButton
+                                ref={notifyAnchorRef}
+                                aria-label="notifications"
+                                className="hover:text-rose-300"
+                                onClick={async (event) => {
+                                    event.stopPropagation();
+                                    setIsNotifyPopoverOpen((prev) => !prev);
+                                }}
+                            >
+                                <Badge
+                                    color="error"
+                                    variant="dot"
+                                    overlap="circular"
+                                    anchorOrigin={{ vertical: "top", horizontal: "right" }}
+                                    invisible={unreadNotifCount === 0}
+                                >
+                                    <NotificationsRoundedIcon color="action" sx={{ fontSize: 32 }} />
+                                </Badge>
+                            </IconButton>
+
+                            <Popover
+                                open={isNotifyPopoverOpen}
+                                anchorEl={notifyAnchorRef.current}
+                                onClose={async () => {
+                                    setIsNotifyPopoverOpen(false);
+
+                                    if (unreadNotifCount > 0 && currentCustomerId) {
+                                        const token = Cookies.get("token");
+                                        if (!token) return;
+
+                                        try {
+                                            await markNotificationsAsReadAPI(currentCustomerId, token);
+                                            setUnreadNotifCount(0);
+                                            setNotifications((prevNotifs) =>
+                                                prevNotifs.map((n) => ({ ...n, isRead: true }))
+                                            );
+                                        } catch (error) {
+                                            console.error("Failed to mark notifications as read:", error);
+                                        }
+                                    }
+                                }}
+                                anchorOrigin={{
+                                    vertical: "bottom",
+                                    horizontal: "center",
+                                }}
+                                transformOrigin={{
+                                    vertical: "top",
+                                    horizontal: "center",
+                                }}
+                                slotProps={{
+                                    paper: {
+                                        sx: {
+                                            mt: 1,
+                                            width: 320,
+                                            borderRadius: 2,
+                                            boxShadow: 4,
+                                            p: 2,
+                                            zIndex: 1401,
+                                            maxHeight: 400,
+                                            overflow: 'hidden'
+                                        },
+                                    },
+                                }}
+                                disableRestoreFocus
+                            >
+                                <Typography variant="subtitle1" fontWeight="bold" color="text.primary" gutterBottom>
+                                    Thông báo
+                                </Typography>
+                                {notifications.length > 0 ? (
+                                    <div className="flex flex-col gap-1 max-h-80 overflow-y-auto">
+                                        {[...notifications]
+                                            .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+                                            .map((notif) => (
+                                                <div
+                                                    key={notif._id}
+                                                    className={`flex items-start gap-2.5 p-2 rounded-md cursor-pointer transition ${!notif.isRead ? 'bg-rose-50' : 'hover:bg-gray-50'
+                                                        }`}
+                                                    onClick={() => {
+                                                        if (notif.orderId) {
+                                                            router.push(`/user/me?tab=orders&id=${notif.orderId}`);
+                                                            setIsNotifyPopoverOpen(false);
+                                                        }
+                                                    }}
+                                                >
+                                                    <div className={`h-2.5 w-2.5 rounded-full mt-1 flex-shrink-0 ${!notif.isRead ? 'bg-dark-pink' : 'bg-gray-300'
+                                                        }`}></div>
+                                                    <div className="flex-1 text-sm">
+                                                        <span className="text-gray-800 leading-snug">{notif.message}</span>
+                                                        <Typography variant="caption" display="block" color="textSecondary" sx={{ mt: 0.5 }}>
+                                                            {formatDistanceToNow(new Date(notif.createdAt), {
+                                                                addSuffix: true,
+                                                                locale: vi,
+                                                            })}
+                                                        </Typography>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                    </div>
+                                ) : (
+                                    <Typography variant="body2" color="textSecondary" align="center" sx={{ p: 2 }}>
+                                        Bạn không có thông báo nào.
+                                    </Typography>
+                                )}
+                            </Popover>
+
+
+                            {/* 2. Icon Profile + Menu */}
+                            <IconButton
+                                id="profile-button"
+                                aria-label="user profile"
+                                aria-controls={isProfileMenuOpen ? 'profile-menu' : undefined}
+                                aria-haspopup="true"
+                                aria-expanded={isProfileMenuOpen ? 'true' : undefined}
+
+                                className="hover:text-rose-300"
+                                onClick={handleProfileMenuOpen}
+                            >
+                                <PersonRoundedIcon color="action" sx={{ fontSize: 32 }} />
+                            </IconButton>
+                            <Menu
+                                id="profile-menu"
+                                anchorEl={profileMenuAnchor}
+                                open={isProfileMenuOpen}
+                                onClose={handleProfileMenuClose}
+                                MenuListProps={{ 'aria-labelledby': 'profile-button' }}
+                                anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+                                transformOrigin={{ vertical: 'top', horizontal: 'center' }}
+                                slotProps={{
+                                    paper: {
+                                        sx: {
+                                            mt: 1,
+                                            borderRadius: 2,
+                                            boxShadow: 4,
+                                            minWidth: 120,
+                                        }
+                                    }
+                                }}
+                            >
+                                <MenuItem onClick={() => { router.push('/user/me'); handleProfileMenuClose(); }}>
+                                    Tài khoản
+                                </MenuItem>
+                                <MenuItem onClick={() => { router.push('/user/me?tab=orders'); handleProfileMenuClose(); }}>
+                                    Đơn hàng
+                                </MenuItem>
+                                <MenuItem onClick={() => {
+                                    handleProfileMenuClose();
+                                    setShowLogoutConfirm(true); // Tái sử dụng logic xác nhận logout
+                                }}>
+                                    Đăng xuất
+                                </MenuItem>
+                            </Menu>
                         </div>
 
                     ) : (
@@ -361,8 +537,8 @@ export default function Navbar({ onLoginClick }: NavbarProps) {
                             onClick={handleLogout}
                             sx={{
                                 borderRadius: "8px",
-                                backgroundColor: "#C26C85",   // màu button error
-                                "&:hover": { backgroundColor: "#fb7185" } // hover color
+                                backgroundColor: "#C26C85",
+                                "&:hover": { backgroundColor: "#fb7185" }
                             }}
                         >
                             Ok

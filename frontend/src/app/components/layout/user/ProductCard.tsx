@@ -4,11 +4,15 @@ import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import Cookies from "js-cookie";
+import { useAuth } from "@/context/AuthContext";
 
 import { Product } from "@/types/Product";
 import { getCustomerIdFromToken } from "@/api/customers";
 import { addToCartAPI } from "@/api/carts";
+import LoginModal from "@/app/components/layout/user/LoginModal";
+import RegisterModal from "@/app/components/layout/user/RegisterModal";
 
 import ShoppingCartRoundedIcon from '@mui/icons-material/ShoppingCartRounded';
 
@@ -18,11 +22,16 @@ interface ProductCardProps {
 
 const ProductCard = ({ product }: ProductCardProps) => {
     const [isAdding, setIsAdding] = useState(false);
+    const router = useRouter();
+    const { user } = useAuth();
 
     const isAccessory = product.category?.name === "Accessory";
     const format = product.detail?.format;
     const isSpecialFormat = (format === "Merchandise" || format === "Light stick");
     const shouldShowArtist = !(isAccessory && isSpecialFormat) && product.artist?.name;
+
+    const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+    const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
 
     const handleAddToCart = async () => {
         if (isAdding || !product || product.stock === 0) return;
@@ -33,7 +42,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
             window.dispatchEvent(new CustomEvent('cartUpdated', { detail: { openPopover: true } }));
         };
 
-        if (!token) {
+        if (!user) {
             const cart = JSON.parse(localStorage.getItem("cart") || "[]");
             const existingItem = cart.find((item: any) => item.productId === product.id);
 
@@ -55,6 +64,12 @@ const ProductCard = ({ product }: ProductCardProps) => {
             return;
         }
 
+        if (!token) {
+            console.error("User logged in but token not found.");
+            setIsAdding(false);
+            return;
+        }
+
         try {
             const customerId = await getCustomerIdFromToken(token);
             if (!customerId) {
@@ -69,61 +84,105 @@ const ProductCard = ({ product }: ProductCardProps) => {
         }
     };
 
+    const handleBuyNow = () => {
+        if (!product || product.stock === 0) return;
+
+        // Kiểm tra đăng nhập
+        if (user) {
+            // Đã đăng nhập -> đi tới trang order
+            const itemToCheckout = {
+                id: product.id,
+                name: product.name,
+                image: product.images[0]?.url || "/placeholder.png",
+                quantity: 1,
+                price: product.price,
+                stock: product.stock,
+                artist: product.artist ? { name: product.artist.name } : undefined,
+            };
+            sessionStorage.setItem('selectedCartItems', JSON.stringify([itemToCheckout]));
+            router.push('/order');
+        } else {
+            // Chưa đăng nhập -> mở modal
+            setIsLoginModalOpen(true);
+        }
+    };
+
     return (
-        <div className="w-full h-[346px] flex flex-col bg-white rounded-2xl border border-gray-200 p-4 text-start">
-            <Link href={`/product/${product.slug}`} passHref>
-                {/* Ảnh */}
-                <motion.div
-                    className="flex justify-center mb-4"
-                    whileHover={{ scale: 1.08 }}
-                    transition={{ duration: 0.3 }}
-                >
-                    <Image
-                        src={product.images[0]?.url || "/placeholder.png"}
-                        alt={product.name}
-                        width={180}
-                        height={180}
-                        className="object-contain rounded-lg"
-                    />
-                </motion.div>
-
-                {/* Thông tin */}
-                <h3 className="font-medium text-sm text-gray-800 mb-1 line-clamp-2">
-                    {shouldShowArtist && `[${product.artist.name}] - `} {product.name}
-                    {product.detail?.version && product.detail.version !== 1 && (
-                        <> VER.{product.detail.version}</>
-                    )}
-                </h3>
-
-            </Link>
-            <div className="mt-auto">
-                <p className="font-bold text-base text-gray-800 mb-2">
-                    {product.price.toLocaleString("vi-VN")} VND
-                </p>
-                {/* Nút */}
-                <div className="flex space-x-2 w-full">
-                    <motion.button
-                        whileHover={{ scale: 1.05 }}
-                        whileTap={{ scale: 0.9 }}
-                        transition={{ type: "spring", stiffness: 300 }}
-                        className="bg-dark-pink hover:bg-rose-300 text-white font-medium py-2 px-4 rounded-full flex-grow transition-colors"
+        <>
+            <div className="w-full h-[346px] flex flex-col bg-white rounded-2xl border border-gray-200 p-4 text-start">
+                <Link href={`/product/${product.slug}`} passHref>
+                    {/* Ảnh */}
+                    <motion.div
+                        className="flex justify-center mb-4"
+                        whileHover={{ scale: 1.08 }}
+                        transition={{ duration: 0.3 }}
                     >
-                        Mua ngay
-                    </motion.button>
-                    <motion.button
-                        whileHover={{ scale: 1.05 }}
-                        whileTap={{ scale: 0.9 }}
-                        onClick={handleAddToCart}
-                        disabled={isAdding || product.stock === 0}
-                        transition={{ type: "spring", stiffness: 300 }}
-                        className="border-2 border-dark-pink text-dark-pink py-2 px-4 hover:bg-rose-300 hover:border-rose-300 hover:text-white rounded-full transition-colors flex items-center justify-center"
-                    >
-                        <ShoppingCartRoundedIcon fontSize="small" />
-                    </motion.button>
+                        <Image
+                            src={product.images[0]?.url || "/placeholder.png"}
+                            alt={product.name}
+                            width={180}
+                            height={180}
+                            className="object-contain rounded-lg"
+                        />
+                    </motion.div>
+
+                    {/* Thông tin */}
+                    <h3 className="font-medium text-sm text-gray-800 mb-1 line-clamp-2">
+                        {shouldShowArtist && `[${product.artist.name}] - `} {product.name}
+                        {product.detail?.version && product.detail.version !== 1 && (
+                            <> VER.{product.detail.version}</>
+                        )}
+                    </h3>
+
+                </Link>
+                <div className="mt-auto">
+                    <p className="font-bold text-base text-gray-800 mb-2">
+                        {product.price.toLocaleString("vi-VN")} VND
+                    </p>
+                    {/* Nút */}
+                    <div className="flex space-x-2 w-full">
+                        <motion.button
+                            whileHover={{ scale: 1.05 }}
+                            whileTap={{ scale: 0.9 }}
+                            transition={{ type: "spring", stiffness: 300 }}
+                            onClick={handleBuyNow}
+                            disabled={product.stock === 0}
+                            className="bg-dark-pink hover:bg-rose-300 text-white font-medium py-2 px-4 rounded-full flex-grow transition-colors"
+                        >
+                            Mua ngay
+                        </motion.button>
+                        <motion.button
+                            whileHover={{ scale: 1.05 }}
+                            whileTap={{ scale: 0.9 }}
+                            onClick={handleAddToCart}
+                            disabled={isAdding || product.stock === 0}
+                            transition={{ type: "spring", stiffness: 300 }}
+                            className="border-2 border-dark-pink text-dark-pink py-2 px-4 hover:bg-rose-300 hover:border-rose-300 hover:text-white rounded-full transition-colors flex items-center justify-center"
+                        >
+                            <ShoppingCartRoundedIcon fontSize="small" />
+                        </motion.button>
+                    </div>
                 </div>
             </div>
 
-        </div>
+            <LoginModal
+                open={isLoginModalOpen}
+                onClose={() => setIsLoginModalOpen(false)}
+                onOpenRegister={() => {
+                    setIsLoginModalOpen(false);
+                    setIsRegisterModalOpen(true);
+                }}
+            />
+            <RegisterModal
+                open={isRegisterModalOpen}
+                onClose={() => setIsRegisterModalOpen(false)}
+                onOpenLogin={() => {
+                    setIsRegisterModalOpen(false);
+                    setIsLoginModalOpen(true);
+                }}
+            />
+        </>
+
     );
 };
 

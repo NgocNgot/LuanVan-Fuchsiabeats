@@ -2,16 +2,30 @@ const Address = require('../models/AddressModel');
 const Customer = require('../models/CustomerModel');
 
 const AddressController = {
-    // Lấy tất cả địa chỉ của một customer (dựa vào user đang đăng nhập)
     getAddressesByCurrentUser: async (req, res) => {
         try {
-            // req.user.id được lấy từ authMiddleware
             const customer = await Customer.findOne({ user: req.user.id });
             if (!customer) {
                 return res.status(404).json({ success: false, message: "Customer not found" });
             }
 
             const addresses = await Address.find({ customer: customer._id }).sort({ isDefault: -1, createdAt: -1 });
+            res.json({ success: true, data: addresses });
+
+        } catch (err) {
+            res.status(500).json({ success: false, message: err.message });
+        }
+    },
+    getAddressesByCustomerId: async (req, res) => {
+        try {
+            const { customerId } = req.params;
+            const customer = await Customer.findById(customerId);
+            if (!customer) {
+                return res.status(404).json({ success: false, message: "Customer not found" });
+            }
+            const addresses = await Address.find({ customer: customerId })
+                .sort({ isDefault: -1, createdAt: -1 });
+
             res.json({ success: true, data: addresses });
 
         } catch (err) {
@@ -28,8 +42,6 @@ const AddressController = {
             }
 
             const { fullName, phone, street, ward, city, isDefault } = req.body;
-
-            // Nếu địa chỉ mới được set là default, unset tất cả các địa chỉ khác
             if (isDefault) {
                 await Address.updateMany({ customer: customer._id }, { isDefault: false });
             }
@@ -45,8 +57,6 @@ const AddressController = {
             });
 
             await newAddress.save();
-
-            // Thêm ID của địa chỉ mới vào mảng shippingAddresses của customer
             customer.shippingAddresses.push(newAddress._id);
             await customer.save();
 
@@ -67,8 +77,6 @@ const AddressController = {
             if (!address) {
                 return res.status(404).json({ success: false, message: "Địa chỉ không tồn tại" });
             }
-
-            // Nếu địa chỉ này được set là default, unset tất cả các địa chỉ khác của customer đó
             if (isDefault) {
                 await Address.updateMany({ customer: address.customer, _id: { $ne: id } }, { isDefault: false });
             }
@@ -89,8 +97,6 @@ const AddressController = {
             if (!address) {
                 return res.status(404).json({ success: false, message: "Địa chỉ không tồn tại" });
             }
-
-            // Xoá addressId khỏi mảng shippingAddresses của customer
             await Customer.findByIdAndUpdate(address.customer, {
                 $pull: { shippingAddresses: address._id }
             });

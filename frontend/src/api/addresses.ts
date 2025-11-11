@@ -23,6 +23,25 @@ export const getAddresses = async (token: string): Promise<Address[]> => {
   }
 };
 
+export const getAddressesByCustomerId = async (
+  customerId: string,
+  token: string
+): Promise<Address[]> => {
+  try {
+    const res = await axios.get(
+      `${API_URL}/${customerId}`,
+      createAuthHeaders(token)
+    );
+    return res.data.data;
+  } catch (error: any) {
+    console.error(
+      `❌ Lỗi khi lấy danh sách địa chỉ cho customer ${customerId}:`,
+      error.response?.data || error.message
+    );
+    throw error;
+  }
+};
+
 export const createAddress = async (
   data: AddressPayload,
   token: string

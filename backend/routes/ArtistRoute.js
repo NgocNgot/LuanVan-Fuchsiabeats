@@ -7,27 +7,24 @@ const checkPermission = require('../middlewares/checkPermissionMiddleware');
 router.get('/', ArtistController.getAllArtists);
 router.get("/:id", ArtistController.getArtistById);
 
-// CREATE (Admin / Manager)
 router.post(
     '/',
     authMiddleware,
-    checkPermission("CREATE_ARTIST"), // Adjust permission name if needed
+    checkPermission("CREATE_ARTIST"),
     ArtistController.createArtist
 );
 
-// UPDATE (Admin / Manager)
 router.put(
     '/:id',
     authMiddleware,
-    checkPermission("UPDATE_ARTIST"), // Adjust permission name if needed
+    checkPermission("UPDATE_ARTIST"),
     ArtistController.updateArtist
 );
 
-// DELETE (Admin)
 router.delete(
     '/:id',
     authMiddleware,
-    checkPermission("DELETE_ARTIST"), // Adjust permission name if needed
+    checkPermission("DELETE_ARTIST"),
     ArtistController.deleteArtist
 );
 

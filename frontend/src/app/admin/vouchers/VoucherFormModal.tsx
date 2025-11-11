@@ -98,10 +98,6 @@ const VoucherFormModal: React.FC<VoucherFormModalProps> = ({
                 maxDiscountAmount: formData.discountType === 'PERCENT' ? (Number(formData.maxDiscountAmount) || null) : null,
                 minOrderAmount: Number(formData.minOrderAmount) || 0,
                 usageLimit: Number(formData.usageLimit) || 1,
-                // Dates can often be sent as ISO strings or YYYY-MM-DD strings
-                // Depending on how your backend handles them. Keep as string here.
-                // startDate: formData.startDate ? new Date(formData.startDate) : undefined,
-                // endDate: formData.endDate ? new Date(formData.endDate) : undefined,
             };
             await onSave(dataToSave);
         } catch (error) {

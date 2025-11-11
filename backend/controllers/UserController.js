@@ -16,7 +16,6 @@ const generateToken = (user) => {
     );
 };
 
-
 // REGISTER LOCAL
 export const register = async (req, res) => {
     try {
@@ -61,6 +60,9 @@ export const login = async (req, res) => {
         const user = await User.findOne({ email }).populate("role");
         if (!user) return res.status(400).json({ message: "Email không tồn tại" });
         if (user.provider !== "local") return res.status(400).json({ message: "Dùng Google login" });
+        if (user.isActive === false) {
+            return res.status(403).json({ message: "Vô hiệu hóa" });
+        }
 
         const isMatch = await bcrypt.compare(password, user.password);
         if (!isMatch) return res.status(400).json({ message: "Sai mật khẩu" });
@@ -180,6 +182,54 @@ export const updateProfile = async (req, res) => {
                 gender: updatedUser.gender,
                 role: req.user.role, // Lấy từ middleware cho nhanh
             },
+        });
+    } catch (err) {
+        res.status(500).json({ message: "Lỗi server", error: err.message });
+    }
+};
+
+export const updateUserStatus = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { isActive } = req.body;
+
+        if (typeof isActive !== 'boolean') {
+            return res.status(400).json({ message: "Trạng thái 'isActive' (boolean) là bắt buộc." });
+        }
+
+        const user = await User.findById(id);
+        if (!user) {
+            return res.status(404).json({ message: "Không tìm thấy người dùng." });
+        }
+
+        user.isActive = isActive;
+        await user.save();
+
+        res.json({
+            message: `Cập nhật trạng thái người dùng ${user.name} thành công.`,
+            data: {
+                id: user._id,
+                isActive: user.isActive
+            }
+        });
+
+    } catch (err) {
+        res.status(500).json({ message: "Lỗi server", error: err.message });
+    }
+};
+
+export const getAllStaff = async (req, res) => {
+    try {
+        const customerRoleId = '68c6dc40eee5198288e39057';
+
+        const staffUsers = await User.find({ role: { $ne: customerRoleId } })
+            .populate('role')
+            .select('-password')
+            .lean();
+
+        res.json({
+            success: true,
+            data: staffUsers
         });
     } catch (err) {
         res.status(500).json({ message: "Lỗi server", error: err.message });

@@ -1,7 +1,7 @@
 // api/auth.ts
 import axios from "axios";
 
-import { RegisterPayload } from "../types/User";
+import { RegisterPayload, User, Role } from "../types/User";
 
 import { getCustomerIdFromToken } from "./customers";
 import { syncLocalCart } from "./carts";
@@ -80,4 +80,13 @@ export const updateUserProfile = async (token: string, data: any) => {
     },
   });
   return res.data;
+};
+
+export const getAllStaff = async (token: string): Promise<User[]> => {
+  const res = await axios.get(`${API_URL}/staff`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  return res.data.data;
 };

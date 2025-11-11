@@ -8,5 +8,5 @@ router.use(authMiddleware);
 
 // Tạo một Payment Intent
 router.post("/create-payment-intent", PaymentController.createPaymentIntent);
-
+router.post("/booking-intent", PaymentController.createBookingPaymentIntent);
 module.exports = router;
