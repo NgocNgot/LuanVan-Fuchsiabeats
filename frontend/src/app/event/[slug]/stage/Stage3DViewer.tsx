@@ -1,213 +1,505 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, {
+    useEffect,
+    useState,
+    useMemo,
+    useRef,
+    Suspense,
+} from "react";
+import {
+    Box,
+    Typography,
+    Paper,
+    CircularProgress,
+} from "@mui/material";
+
 import * as THREE from "three";
-import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { Seat } from "@/types/Seat";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import {
+    OrbitControls,
+    Html,
+    Cylinder,
+    Text,
+    Environment,
+} from "@react-three/drei";
+import { EffectComposer, Bloom } from "@react-three/postprocessing";
+
 import { EventSeat } from "@/types/EventSeat";
+import { Seat } from "@/types/Seat";
+import { Zone } from "@/types/Zone";
 
-interface Stage3DViewerProps {
-    modelUrl: string;
-    seats: Seat[];
-    eventSeats?: EventSeat[];
-    onSeatSelect?: (seat: Seat) => void;
+interface SeatLayout {
+    seatId: string;
+    position: [number, number, number];
 }
-
-const Stage3DViewer: React.FC<Stage3DViewerProps> = ({
-    modelUrl,
-    seats,
-    eventSeats = [],
-    onSeatSelect,
-}) => {
-    const mountRef = useRef<HTMLDivElement | null>(null);
-    const [selectedSeat, setSelectedSeat] = useState<string | null>(null);
-    const [hoveredSeat, setHoveredSeat] = useState<string | null>(null);
-
-    useEffect(() => {
-        if (!mountRef.current) return;
-
-        // --- Scene setup ---
-        const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0xf5f5f5);
-
-        const camera = new THREE.PerspectiveCamera(
-            60,
-            mountRef.current.clientWidth / mountRef.current.clientHeight,
-            0.1,
-            1000
-        );
-        camera.position.set(0, 15, 25); // 👈 chỉnh góc camera hợp lý hơn
-        camera.lookAt(0, 0, 0);
-
-        const renderer = new THREE.WebGLRenderer({ antialias: true });
-        renderer.setSize(
-            mountRef.current.clientWidth,
-            mountRef.current.clientHeight
-        );
-        mountRef.current.appendChild(renderer.domElement);
-
-        // --- Lights ---
-        scene.add(new THREE.AmbientLight(0xffffff, 0.8));
-        const dirLight = new THREE.DirectionalLight(0xffffff, 1);
-        dirLight.position.set(20, 50, 10);
-        scene.add(dirLight);
-
-        // --- Controls ---
-        const controls = new OrbitControls(camera, renderer.domElement);
-        controls.enableDamping = true;
-        controls.dampingFactor = 0.1;
-        controls.rotateSpeed = 0.5;
-        controls.zoomSpeed = 0.7;
-
-        // --- Sân khấu (nền phía trước) ---
-        const stageGeometry = new THREE.BoxGeometry(20, 1, 4);
-        const stageMaterial = new THREE.MeshStandardMaterial({
-            color: 0x888888,
-            metalness: 0.2,
-            roughness: 0.8,
-        });
-        const stageMesh = new THREE.Mesh(stageGeometry, stageMaterial);
-        stageMesh.position.set(0, -0.5, 0);
-        scene.add(stageMesh);
-
-        // --- Mặt sàn tổng thể ---
-        const floorGeometry = new THREE.PlaneGeometry(60, 60);
-        const floorMaterial = new THREE.MeshStandardMaterial({
-            color: 0xdddddd,
-            side: THREE.DoubleSide,
-        });
-        const floorMesh = new THREE.Mesh(floorGeometry, floorMaterial);
-        floorMesh.rotation.x = -Math.PI / 2;
-        scene.add(floorMesh);
-
-        // --- Group chứa ghế ---
-        const seatGroup = new THREE.Group();
-        scene.add(seatGroup);
-
-        // --- Load stage.json ---
-        fetch(modelUrl)
-            .then((res) => res.json())
-            .then((data) => {
-                if (!Array.isArray(data)) {
-                    console.error("stage.json không hợp lệ!");
-                    return;
-                }
-
-                const seatGeometry = new THREE.BoxGeometry(1, 1, 1);
-
-                data.forEach((item: any) => {
-                    const seatData = seats.find((s) => (s as any)._id === item.seatId);
-                    if (!seatData) return;
-
-                    const eventSeat = eventSeats.find((e) => e.seat?._id === item.seatId);
-                    const isBooked = !!eventSeat?.isBooked;
-
-                    const color = isBooked ? 0xff6666 : 0x4caf50; // booked đỏ, còn trống xanh
-                    const material = new THREE.MeshStandardMaterial({ color });
-                    const seatMesh = new THREE.Mesh(seatGeometry, material);
-
-                    seatMesh.position.set(...item.position);
-                    seatMesh.userData = { seatId: item.seatId, seat: seatData };
-
-                    seatGroup.add(seatMesh);
-                });
-            })
-            .catch((err) => console.error("Error loading stage.json:", err));
-
-        // --- Raycaster ---
-        const raycaster = new THREE.Raycaster();
-        const pointer = new THREE.Vector2();
-
-        const handlePointerMove = (event: MouseEvent) => {
-            const rect = renderer.domElement.getBoundingClientRect();
-            pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-            pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
-
-            raycaster.setFromCamera(pointer, camera);
-            const intersects = raycaster.intersectObjects(seatGroup.children);
-            if (intersects.length > 0) {
-                setHoveredSeat(intersects[0].object.userData.seatId);
-                document.body.style.cursor = "pointer";
-            } else {
-                setHoveredSeat(null);
-                document.body.style.cursor = "default";
-            }
-        };
-
-        const handleClick = (event: MouseEvent) => {
-            const rect = renderer.domElement.getBoundingClientRect();
-            pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-            pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
-
-            raycaster.setFromCamera(pointer, camera);
-            const intersects = raycaster.intersectObjects(seatGroup.children);
-
-            if (intersects.length > 0) {
-                const selected = intersects[0].object.userData.seat as Seat;
-                setSelectedSeat(selected._id as any);
-                onSeatSelect?.(selected);
-            }
-        };
-
-        renderer.domElement.addEventListener("mousemove", handlePointerMove);
-        renderer.domElement.addEventListener("click", handleClick);
-
-        // --- Animation ---
-        const animate = () => {
-            controls.update();
-
-            seatGroup.children.forEach((mesh: any) => {
-                const { seatId } = mesh.userData;
-                const eventSeat = eventSeats.find((e) => e.seat?._id === seatId);
-                const isBooked = !!eventSeat?.isBooked;
-
-                if (isBooked) mesh.material.color.set(0xff6666);
-                else if (seatId === selectedSeat) mesh.material.color.set(0x2196f3);
-                else if (seatId === hoveredSeat) mesh.material.color.set(0xffc107);
-                else mesh.material.color.set(0x4caf50);
-            });
-
-            renderer.render(scene, camera);
-            requestAnimationFrame(animate);
-        };
-        animate();
-
-        // --- Resize handler ---
-        const handleResize = () => {
-            if (!mountRef.current) return;
-            camera.aspect =
-                mountRef.current.clientWidth / mountRef.current.clientHeight;
-            camera.updateProjectionMatrix();
-            renderer.setSize(
-                mountRef.current.clientWidth,
-                mountRef.current.clientHeight
-            );
-        };
-        window.addEventListener("resize", handleResize);
-
-        // --- Cleanup ---
-        return () => {
-            window.removeEventListener("resize", handleResize);
-            renderer.domElement.removeEventListener("mousemove", handlePointerMove);
-            renderer.domElement.removeEventListener("click", handleClick);
-            mountRef.current?.removeChild(renderer.domElement);
-            renderer.dispose();
-            scene.clear();
-        };
-    }, [modelUrl, seats, eventSeats, selectedSeat, hoveredSeat, onSeatSelect]);
-
-    return (
-        <div
-            ref={mountRef}
-            style={{
-                width: "100%",
-                height: "600px",
-                borderRadius: "10px",
-                overflow: "hidden",
-                border: "1px solid #ddd",
-            }}
-        />
-    );
+interface SceneFog {
+    color: string;
+    near: number;
+    far: number;
+}
+type LightConfig = {
+    type: "ambient" | "directional" | "point" | "spot";
+    position?: [number, number, number];
+    intensity?: number;
+    color?: string;
+    castShadow?: boolean;
+    angle?: number;
+    penumbra?: number;
+    target?: [number, number, number];
+};
+type MaterialConfig = {
+    color?: string;
+    metalness?: number;
+    roughness?: number;
+    emissive?: string;
+};
+type GeometryConfig = {
+    id: string;
+    type: "box" | "plane" | "cylinder" | "text";
+    position: [number, number, number];
+    scale?: [number, number, number];
+    rotation?: [number, number, number];
+    material?: MaterialConfig;
+    receiveShadow?: boolean;
+    castShadow?: boolean;
+    text?: string;
+    fontSize?: number;
+    color?: string;
 };
 
-export default Stage3DViewer;
+export interface SceneConfig {
+    scene: {
+        environment?: string;
+        fog?: SceneFog;
+    };
+    lights: LightConfig[];
+    geometry: GeometryConfig[];
+    seats: SeatLayout[];
+}
+
+function SeatMesh({
+    layout,
+    eventSeat,
+    isBooked,
+    isSelected,
+    onSelect,
+    zoneColor,
+    onShowInfo,
+}: {
+    layout: SeatLayout;
+    eventSeat: EventSeat | undefined;
+    isBooked: boolean;
+    isSelected: boolean;
+    onSelect: (eventSeat: EventSeat) => void;
+    zoneColor: string;
+    onShowInfo: (eventSeat: EventSeat | null) => void;
+}) {
+    const [isHovered, setIsHovered] = useState(false);
+    const meshRef = useRef<THREE.Mesh>(null!);
+
+    const color = useMemo(() => {
+        if (isBooked) return "#6b7280";
+        if (isSelected) return "#C26C85";
+        if (isHovered) return "#fbcfe8";
+        return zoneColor;
+    }, [isBooked, isSelected, isHovered, zoneColor]);
+
+    const handleClick = (e: any) => {
+        e.stopPropagation();
+        if (eventSeat) {
+            if (!isBooked) {
+                onSelect(eventSeat);
+            }
+            onShowInfo(eventSeat);
+        }
+    };
+
+    const handlePointerOver = (e: any) => {
+        e.stopPropagation();
+        setIsHovered(true);
+        if (eventSeat) {
+            onShowInfo(eventSeat);
+        }
+    };
+
+    const handlePointerOut = () => {
+        setIsHovered(false);
+    };
+
+    useFrame(() => {
+        if (meshRef.current) {
+            meshRef.current.scale.y = THREE.MathUtils.lerp(
+                meshRef.current.scale.y,
+                isSelected ? 1.2 : 1,
+                0.15
+            );
+        }
+    });
+
+    return (
+        <Cylinder
+            ref={meshRef}
+            args={[0.5, 0.5, 1.5, 16]}
+            position={layout.position}
+            onClick={handleClick}
+            onPointerOver={handlePointerOver}
+            onPointerOut={handlePointerOut}
+            castShadow
+        >
+            <meshStandardMaterial color={color} metalness={0.3} roughness={0.5} />
+        </Cylinder>
+    );
+}
+
+function DynamicLights({ lights }: { lights: LightConfig[] }) {
+    const lightRefs = useRef<(THREE.Light | null)[]>([]);
+
+    useEffect(() => {
+        lightRefs.current.forEach(light => {
+            if (light && (light as THREE.SpotLight).target) {
+                const spotLight = light as THREE.SpotLight;
+                const config = lights.find(l => l.type === 'spot' && l.position === spotLight.position.toArray());
+                if (config?.target) {
+                    spotLight.target.position.set(...config.target);
+                    spotLight.target.updateMatrixWorld();
+                }
+            }
+        });
+    }, [lights]);
+
+    return (
+        <>
+            {lights.map((config, i) => {
+                switch (config.type) {
+                    case "ambient":
+                        return <ambientLight key={i} intensity={config.intensity} color={config.color} />;
+                    case "directional":
+                        return (
+                            <directionalLight
+                                key={i}
+                                position={config.position}
+                                intensity={config.intensity}
+                                color={config.color}
+                                castShadow={config.castShadow}
+                            />
+                        );
+                    case "point":
+                        return (
+                            <pointLight
+                                key={i}
+                                position={config.position}
+                                intensity={config.intensity}
+                                color={config.color}
+                                castShadow={config.castShadow}
+                            />
+                        );
+                    case "spot":
+                        return (
+                            <spotLight
+                                ref={el => lightRefs.current[i] = el}
+                                key={i}
+                                position={config.position}
+                                intensity={config.intensity}
+                                color={config.color}
+                                angle={config.angle}
+                                penumbra={config.penumbra}
+                                castShadow={config.castShadow}
+                            />
+                        );
+                    default:
+                        return null;
+                }
+            })}
+        </>
+    );
+}
+
+function DynamicGeometry({ geometry }: { geometry: GeometryConfig[] }) {
+    const getGeometry = (config: GeometryConfig) => {
+        const scale = config.scale || [1, 1, 1];
+        switch (config.type) {
+            case "box":
+                return <boxGeometry args={scale} />;
+            case "plane":
+                return <planeGeometry args={[scale[0], scale[1]]} />;
+            case "cylinder":
+                return <cylinderGeometry args={[scale[0], scale[1], scale[2], 32]} />;
+            default:
+                return null;
+        }
+    };
+
+    return (
+        <group>
+            {geometry.map((config) => {
+                if (config.type === "text") {
+                    return (
+                        <Text
+                            key={config.id}
+                            position={config.position}
+                            fontSize={config.fontSize || 1}
+                            color={config.color || "#fff"}
+                            anchorX="center"
+                        >
+                            {config.text}
+                        </Text>
+                    );
+                }
+
+                return (
+                    <mesh
+                        key={config.id}
+                        position={config.position}
+                        rotation={config.rotation || [0, 0, 0]}
+                        receiveShadow={config.receiveShadow}
+                        castShadow={config.castShadow}
+                    >
+                        {getGeometry(config)}
+                        <meshStandardMaterial {...config.material} />
+                    </mesh>
+                );
+            })}
+        </group>
+    );
+}
+
+function CameraController({
+    targetPosition,
+    controlsRef,
+    onMoveEnd,
+}: {
+    targetPosition: THREE.Vector3 | null;
+    controlsRef: React.RefObject<any>;
+    onMoveEnd: () => void;
+}) {
+    const { camera } = useThree();
+
+    useFrame((state, delta) => {
+        const controls = controlsRef.current;
+        if (!controls) return;
+
+        if (targetPosition) {
+            const idealCamPos = new THREE.Vector3(
+                targetPosition.x,
+                targetPosition.y + 1.6,
+                targetPosition.z + 1
+            );
+            const idealLookAt = new THREE.Vector3(
+                0,
+                1.8,
+                0
+            );
+
+            const posDistance = camera.position.distanceTo(idealCamPos);
+            const targetDistance = controls.target.distanceTo(idealLookAt);
+            const lerpSpeed = delta * 3.0;
+
+            if (posDistance > 0.05 || targetDistance > 0.05) {
+                camera.position.lerp(idealCamPos, lerpSpeed);
+                controls.target.lerp(idealLookAt, lerpSpeed);
+            } else {
+                camera.position.copy(idealCamPos);
+                controls.target.copy(idealLookAt);
+                onMoveEnd();
+            }
+            controls.update();
+        }
+    });
+
+    return null;
+}
+
+export interface Stage3DViewerProps {
+    sceneConfig: SceneConfig;
+    eventSeats: EventSeat[];
+    selectedEventSeats: EventSeat[];
+    onSelectEventSeat: (eventSeat: EventSeat) => void;
+    infoSeat: EventSeat | null;
+    onShowInfo: (eventSeat: EventSeat | null) => void;
+}
+
+export default function Stage3DViewer({
+    sceneConfig,
+    eventSeats,
+    selectedEventSeats,
+    onSelectEventSeat,
+    infoSeat,
+    onShowInfo,
+}: Stage3DViewerProps) {
+    const seatLayouts = sceneConfig.seats;
+
+    const controlsRef = useRef<any>(null);
+    const [cameraTarget, setCameraTarget] = useState<THREE.Vector3 | null>(null);
+
+    const eventSeatMap = useMemo(() => {
+        return new Map(
+            eventSeats.map((es) => {
+                const seatId = typeof es.seat === "string" ? es.seat : (es.seat as Seat)?._id;
+                return [seatId, es];
+            })
+        );
+    }, [eventSeats]);
+
+    const selectedEventSeatIds = useMemo(() => {
+        return new Set(selectedEventSeats.map((es) => es._id));
+    }, [selectedEventSeats]);
+
+    const handleCameraMoveEnd = () => {
+        setCameraTarget(null);
+    };
+
+    return (
+        <Box
+            sx={{
+                height: "80vh",
+                minHeight: "540px",
+                width: "100%",
+                backgroundColor: "#111",
+                borderRadius: "10px",
+                position: "relative",
+                paddingBottom: "10px",
+            }}
+        >
+            {/* Chú thích */}
+            <Box
+                sx={{
+                    position: "absolute",
+                    top: 10,
+                    left: 10,
+                    zIndex: 10,
+                    display: "flex",
+                    gap: 2,
+                    backgroundColor: "rgba(0,0,0,0.3)",
+                    padding: "8px",
+                    borderRadius: "4px",
+                }}
+            >
+                <div className="flex items-center gap-1 text-white text-xs">
+                    <div className="w-3 h-3 rounded-full bg-[#C26C85]" /> Đang chọn
+                </div>
+                <div className="flex items-center gap-1 text-white text-xs">
+                    <div className="w-3 h-3 rounded-full bg-gray-500" /> Đã đặt
+                </div>
+            </Box>
+
+            {/* Tooltip */}
+            {infoSeat && (
+                <Box
+                    sx={{
+                        position: "absolute",
+                        top: "10px",
+                        right: "10px",
+                        zIndex: 20,
+                        pointerEvents: "none",
+                    }}
+                >
+                    <Paper
+                        elevation={3}
+                        sx={{
+                            p: 1, minWidth: "150px", backgroundColor: '#000', color: '#fff'
+                        }}
+                        className="flex gap-6"
+                    >
+                        <Typography variant="body2">
+                            [{(infoSeat.seat as Seat)?.zone?.name}]
+                            <span style={{ fontWeight: 'bold' }}>
+                                {' '}
+                                {(infoSeat.seat as Seat)?.seatNumber}
+                            </span>
+                        </Typography>
+                        <Typography variant="body2" fontWeight="bold" className="text-dark-pink">
+                            {(infoSeat.seat as Seat)?.zone?.price.toLocaleString("vi-VN")} VND
+                        </Typography>
+
+                    </Paper>
+                </Box>
+            )}
+
+            <Canvas
+                shadows
+                camera={{ position: [0, 15, 20], fov: 50 }}
+                gl={{ antialias: true, powerPreference: "high-performance" }}
+                performance={{ min: 0.5 }}
+            >
+                <Suspense
+                    fallback={
+                        <Html center>
+                            <CircularProgress />
+                        </Html>
+                    }
+                >
+                    {sceneConfig.scene.fog && (
+                        <fog attach="fog" args={[
+                            sceneConfig.scene.fog.color,
+                            sceneConfig.scene.fog.near,
+                            sceneConfig.scene.fog.far
+                        ]} />
+                    )}
+                    <Environment preset={sceneConfig.scene.environment as any || "city"} />
+                    <DynamicLights lights={sceneConfig.lights} />
+                    <DynamicGeometry geometry={sceneConfig.geometry} />
+
+                    {/* Render các ghế */}
+                    <group>
+                        {seatLayouts.map((layout) => {
+                            const eventSeat = eventSeatMap.get(layout.seatId);
+                            const isBooked = eventSeat ? eventSeat.isBooked : true;
+                            const isSelected = eventSeat
+                                ? selectedEventSeatIds.has(eventSeat._id)
+                                : false;
+
+                            const zoneColor = (eventSeat?.seat as Seat)?.zone?.color || "#ffffff";
+
+                            const handleSelect = (selectedEventSeat: EventSeat) => {
+                                onSelectEventSeat(selectedEventSeat);
+                                setCameraTarget(new THREE.Vector3(...layout.position));
+                            };
+
+                            const handleShowInfo = (hoveredEventSeat: EventSeat | null) => {
+                                onShowInfo(hoveredEventSeat || eventSeat);
+                            };
+
+                            return (
+                                <SeatMesh
+                                    key={layout.seatId}
+                                    layout={layout}
+                                    eventSeat={eventSeat}
+                                    isBooked={isBooked}
+                                    isSelected={isSelected}
+                                    onSelect={handleSelect}
+                                    zoneColor={zoneColor}
+                                    onShowInfo={handleShowInfo}
+                                />
+                            );
+                        })}
+                    </group>
+
+                    <EffectComposer>
+                        <Bloom
+                            intensity={0.5}
+                            luminanceThreshold={0.7}
+                            luminanceSmoothing={0.025}
+                        />
+                    </EffectComposer>
+
+                    <CameraController
+                        targetPosition={cameraTarget}
+                        controlsRef={controlsRef}
+                        onMoveEnd={handleCameraMoveEnd}
+                    />
+
+                    <OrbitControls
+                        ref={controlsRef}
+                        enablePan={true}
+                        enableZoom={true}
+                        enableRotate={true}
+                        minDistance={5}
+                        maxDistance={100}
+                        target={[0, 0, 0]}
+                    />
+                </Suspense>
+            </Canvas>
+        </Box>
+    );
+}
