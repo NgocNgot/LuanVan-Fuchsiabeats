@@ -147,7 +147,7 @@ export default function BookingPage() {
             <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 py-5">
                 {/* LEFT - THANH TOÁN */}
                 <div className="lg:col-span-3 space-y-8">
-                    <div className="p-6 rounded-lg shadow-sm">
+                    <div>
                         <h2 className="text-xl font-semibold mb-4">Thông tin thanh toán</h2>
                         <p className="text-sm text-gray-600 mb-4">
                             An toàn và bảo mật. Thanh toán qua thẻ tín dụng/ghi nợ.
@@ -171,14 +171,19 @@ export default function BookingPage() {
                         <h2 className="text-xl font-semibold mb-4 border-b pb-2 border-gray-300">Thông tin vé</h2>
 
                         <div className="space-y-3 overflow-y-auto pr-2">
-                            <p>Bạn đang đặt <strong>{bookingItems.length}</strong> vé.</p>
-                            <ul className="list-disc pl-5 text-sm text-gray-600">
+                            <p>Bạn đang đặt <strong className="text-dark-pink">{bookingItems.length}</strong> vé.</p>
+                            <ul className="list-disc pl-5 text-sm text-gray-700">
                                 {bookingItems.map(item => {
                                     const seat = item.seat as Seat;
                                     const zone = seat.zone as Zone;
                                     return (
                                         <li key={item._id}>
-                                            {seat.seatNumber} (Zone {zone.name})
+                                            <div className="flex justify-between">
+                                                <span>
+                                                    [{zone.name}] {seat.seatNumber}
+                                                </span>
+                                                <span className="font-semibold"> {zone.price.toLocaleString("vi-VN")} VND</span>
+                                            </div>
                                         </li>
                                     );
                                 })}
@@ -186,7 +191,7 @@ export default function BookingPage() {
                         </div>
 
                         <div className="mt-4 pt-4 border-t border-gray-300 space-y-2">
-                            <div className="flex justify-between font-semibold mt-3 pt-4 border-t border-gray-300">
+                            <div className="flex justify-between font-semibold">
                                 <span>Thành tiền</span>
                                 <span className="text-lg text-dark-pink">
                                     {totalAmount ? totalAmount.toLocaleString("vi-VN") : "..."} VND
@@ -209,7 +214,7 @@ export default function BookingPage() {
                             {isProcessing ? (
                                 <CircularProgress size={24} sx={{ color: "white" }} />
                             ) : (
-                                `Thanh toán và Đặt vé`
+                                `Thanh toán`
                             )}
                         </Button>
                     </div>
