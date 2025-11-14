@@ -397,7 +397,7 @@ export default function Stage3DViewer({
                     <Paper
                         elevation={3}
                         sx={{
-                            p: 1, minWidth: "150px", backgroundColor: '#000', color: '#fff'
+                            p: 1, minWidth: "150px", backgroundColor: "rgba(0,0,0,0.7)", color: '#fff'
                         }}
                         className="flex gap-6"
                     >

@@ -29,9 +29,9 @@ export default function AdminLayout({
                 const role = res.user.role;
 
                 if (role !== "ADMIN" && role !== "MANAGER" && role !== "STAFF") {
-                    router.push("/"); // Về trang chủ nếu không phải admin/staff
+                    router.push("/");
                 } else {
-                    setIsAuthorized(true); // Cho phép truy cập
+                    setIsAuthorized(true);
                 }
             } catch (err) {
                 console.error("Lỗi xác thực:", err);

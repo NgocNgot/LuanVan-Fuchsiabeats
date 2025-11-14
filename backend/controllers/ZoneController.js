@@ -3,45 +3,14 @@ const Event = require("../models/EventModel");
 const Stage = require("../models/StageModel");
 
 const ZoneController = {
-    // Tạo Zone mới và thêm vào Event
-    // createZone: async (req, res) => {
-    //     try {
-    //         const { event: eventId, ...zoneData } = req.body;
-
-    //         // 1. Kiểm tra Event có tồn tại không
-    //         const event = await Event.findById(eventId);
-    //         if (!event) {
-    //             return res.status(404).json({ success: false, message: "Event không tồn tại" });
-    //         }
-
-    //         // 2. Tạo Zone mới
-    //         const newZone = new Zone({
-    //             ...zoneData,
-    //             event: eventId
-    //         });
-    //         const savedZone = await newZone.save();
-
-    //         // 3. Thêm Zone này vào mảng 'zones' của Event
-    //         event.zones.push(savedZone._id);
-    //         await event.save();
-
-    //         res.status(201).json({ success: true, data: savedZone });
-    //     } catch (err) {
-    //         res.status(500).json({ success: false, message: err.message });
-    //     }
-    // },
     createZone: async (req, res) => {
         try {
             const { stage: stageId } = req.body;
-
-            // 1. Kiểm tra Stage có tồn tại không
             const stage = await Stage.findById(stageId);
             if (!stage) {
                 return res.status(404).json({ success: false, message: "Stage không tồn tại" });
             }
-
-            // 2. Tạo Zone mới
-            const newZone = new Zone(req.body); // req.body đã chứa stageId
+            const newZone = new Zone(req.body);
             const savedZone = await newZone.save();
 
             res.status(201).json({ success: true, data: savedZone });
@@ -49,22 +18,24 @@ const ZoneController = {
             res.status(500).json({ success: false, message: err.message });
         }
     },
-
-    // Lấy tất cả Zone của 1 Event
-    // getZonesByEvent: async (req, res) => {
-    //     try {
-    //         const { eventId } = req.params;
-    //         const zones = await Zone.find({ event: eventId }).populate("seats");
-    //         res.json({ success: true, data: zones });
-    //     } catch (err) {
-    //         res.status(500).json({ success: false, message: err.message });
-    //     }
-    // },
-
     getZonesByStage: async (req, res) => {
         try {
             const { stageId } = req.params;
             const zones = await Zone.find({ stage: stageId });
+            res.json({ success: true, data: zones });
+        } catch (err) {
+            res.status(500).json({ success: false, message: err.message });
+        }
+    },
+
+    // Lấy nhiều Zone theo danh sách ids
+    getZonesByIds: async (req, res) => {
+        try {
+            const { ids } = req.query; // ids là "id1,id2,id3"
+            if (!ids) return res.status(400).json({ success: false, message: "Chưa truyền ids" });
+
+            const idsArray = ids.split(",");
+            const zones = await Zone.find({ _id: { $in: idsArray } });
             res.json({ success: true, data: zones });
         } catch (err) {
             res.status(500).json({ success: false, message: err.message });
