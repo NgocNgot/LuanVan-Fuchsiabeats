@@ -12,7 +12,6 @@ export default function AdminDashboardPage() {
                 <Typography>
                     Chào mừng bạn đến với trang quản trị.
                 </Typography>
-                {/* TODO: Thêm các thẻ thống kê (số đơn hàng, doanh thu,...) */}
             </Paper>
         </Box>
     );

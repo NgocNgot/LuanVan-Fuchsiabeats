@@ -59,3 +59,78 @@ export const getEventBySlug = async (slug: string): Promise<Event> => {
     throw error;
   }
 };
+
+export const getEventById = async (id: string): Promise<Event> => {
+  try {
+    const json = await apiFetch<{ data: Event }>(`/api/events/${id}`, {
+      cache: "no-store",
+    });
+
+    if (json.data) {
+      return json.data;
+    } else {
+      throw new Error("Không tìm thấy sự kiện");
+    }
+  } catch (error: any) {
+    console.error(
+      "Lỗi khi lấy chi tiết sự kiện:",
+      error.response?.data || error.message
+    );
+    throw error;
+  }
+};
+
+export const createEvent = async (
+  eventData: Partial<Event>,
+  token: string
+): Promise<Event> => {
+  try {
+    const json = await apiFetch<{ data: Event }>("/api/events", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(eventData),
+    });
+    return json.data;
+  } catch (error: any) {
+    console.error("Lỗi khi tạo sự kiện:", error.message);
+    throw new Error(error.message || "Tạo sự kiện thất bại");
+  }
+};
+
+export const updateEvent = async (
+  id: string,
+  eventData: Partial<Event>,
+  token: string
+): Promise<Event> => {
+  try {
+    const json = await apiFetch<{ data: Event }>(`/api/events/${id}`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(eventData),
+    });
+    return json.data;
+  } catch (error: any) {
+    console.error("Lỗi khi cập nhật sự kiện:", error.message);
+    throw new Error(error.message || "Cập nhật sự kiện thất bại");
+  }
+};
+
+export const deleteEvent = async (id: string, token: string): Promise<void> => {
+  try {
+    await apiFetch(`/api/events/${id}`, {
+      method: "DELETE",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+  } catch (error: any) {
+    console.error("Lỗi khi xóa sự kiện:", error.message);
+    throw new Error(error.message || "Xóa sự kiện thất bại");
+  }
+};

@@ -1,7 +1,7 @@
 // @/api/stages.ts
 import { Stage } from "@/types/Stage";
-import { Zone } from "@/types/Zone"; // Giả định bạn có type này
-import { Seat } from "@/types/Seat"; // Giả định bạn có type này
+import { Zone } from "@/types/Zone";
+import { Seat } from "@/types/Seat";
 import { apiFetch } from "../../utils/api";
 
 // Định nghĩa cấu trúc data trả về từ API
@@ -11,12 +11,8 @@ interface StageApiResponse {
   seats: Seat[];
 }
 
-/**
- * Lấy thông tin Stage bằng ID
- */
 export const getStageById = async (id: string): Promise<Stage> => {
   try {
-    // 1. Sửa kiểu generic: Kiểu trả về là { data: StageApiResponse }
     const json = await apiFetch<{ data: StageApiResponse }>(
       `/api/stages/${id}`,
       {
@@ -24,7 +20,6 @@ export const getStageById = async (id: string): Promise<Stage> => {
       }
     );
 
-    // 2. Sửa logic trả về: Trả về json.data.stage
     if (json.data && json.data.stage) {
       return json.data.stage;
     } else {
@@ -35,6 +30,18 @@ export const getStageById = async (id: string): Promise<Stage> => {
       "Lỗi khi lấy chi tiết sân khấu:",
       error.response?.data || error.message
     );
+    throw error;
+  }
+};
+
+export const fetchStages = async (): Promise<Stage[]> => {
+  try {
+    const json = await apiFetch<{ data: Stage[] }>("/api/stages", {
+      cache: "no-store",
+    });
+    return json.data || [];
+  } catch (error: any) {
+    console.error("Lỗi khi lấy danh sách sân khấu:", error.message);
     throw error;
   }
 };

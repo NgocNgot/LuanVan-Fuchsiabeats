@@ -10,7 +10,6 @@ const EventController = {
             const savedEvent = await newEvent.save();
 
             if (savedEvent.stage) {
-                // 1. Tìm stage
                 const stage = await Stage.findById(savedEvent.stage);
                 const seats = await Seat.find({ stage: stage._id });
                 const eventSeatsToCreate = seats.map(seat => ({
@@ -19,7 +18,6 @@ const EventController = {
                     isBooked: false
                 }));
 
-                // 4. Insert hàng loạt
                 if (eventSeatsToCreate.length > 0) {
                     await EventSeat.insertMany(eventSeatsToCreate);
                 }
@@ -35,7 +33,7 @@ const EventController = {
     getAllEvents: async (req, res) => {
         try {
             const events = await Event.find({ isPublished: true })
-                .sort({ time: 1 }); // Sắp xếp theo ngày diễn ra
+                .sort({ time: 1 });
             res.json({ success: true, data: events });
         } catch (err) {
             res.status(500).json({ success: false, message: err.message });
@@ -50,22 +48,16 @@ const EventController = {
                 timeFrom,
                 timeTo
             } = req.query;
-
-            // Luôn lọc các sự kiện đã publish cho public
             let query = { isPublished: true };
 
-            // Lọc theo eventType (Xử lý linh hoạt, không phân biệt hoa thường)
             if (eventType) {
                 query.eventType = new RegExp(`^${eventType}$`, "i");
             }
 
-            // Lọc theo thành phố (Không phân biệt hoa thường)
-            // Model Event lưu city trong 'place.city'
             if (city) {
                 query["place.city"] = new RegExp(`^${city}$`, "i");
             }
 
-            // Lọc theo khoảng thời gian (time)
             if (timeFrom || timeTo) {
                 query.time = {};
                 // Lớn hơn hoặc bằng ngày bắt đầu
@@ -84,53 +76,9 @@ const EventController = {
         }
     },
 
-    // Lấy 1 Event theo ID (populate các zones và seats)
-    // getEventById: async (req, res) => {
-    //     try {
-    //         const event = await Event.findById(req.params.id)
-    //             .populate({
-    //                 path: 'zones',
-    //                 model: 'Zone',
-    //                 populate: {
-    //                     path: 'seats',
-    //                     model: 'Seat'
-    //                 }
-    //             });
-
-    //         if (!event) {
-    //             return res.status(404).json({ success: false, message: "Không tìm thấy sự kiện" });
-    //         }
-    //         res.json({ success: true, data: event });
-    //     } catch (err) {
-    //         res.status(500).json({ success: false, message: err.message });
-    //     }
-    // },
-
-    // getEventBySlug: async (req, res) => {
-    //     try {
-    //         const { slug } = req.params;
-    //         const event = await Event.findOne({ slug })
-    //             .populate({
-    //                 path: 'zones',
-    //                 model: 'Zone',
-    //                 populate: {
-    //                     path: 'seats',
-    //                     model: 'Seat'
-    //                 }
-    //             });
-
-    //         if (!event) {
-    //             return res.status(404).json({ success: false, message: "Không tìm thấy sự kiện" });
-    //         }
-    //         res.json({ success: true, data: event });
-    //     } catch (err) {
-    //         res.status(500).json({ success: false, message: err.message });
-    //     }
-    // },
-
     getEventById: async (req, res) => {
         try {
-            const event = await Event.findById(req.params.id).populate('stage', 'name');
+            const event = await Event.findById(req.params.id).populate('stage', 'name').populate('zones');
 
             if (!event) {
                 return res.status(404).json({ success: false, message: "Không tìm thấy sự kiện" });
@@ -144,14 +92,16 @@ const EventController = {
     getEventBySlug: async (req, res) => {
         try {
             const { slug } = req.params;
-            const event = await Event.findOne({ slug }).populate({
-                path: 'stage',
-                model: 'Stage',
-                populate: {
-                    path: 'seats',
-                    model: 'Seat'
-                }
-            });
+            const event = await Event.findOne({ slug })
+                .populate({
+                    path: 'stage',
+                    model: 'Stage',
+                    populate: {
+                        path: 'seats',
+                        model: 'Seat'
+                    }
+                })
+                .populate('zones');
 
             if (!event) {
                 return res.status(404).json({ success: false, message: "Không tìm thấy sự kiện" });

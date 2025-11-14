@@ -19,10 +19,10 @@ const EventSchema = new mongoose.Schema(
         },
         time: { type: Date, required: true },
         place: PlaceSchema,
-        // zones: [{
-        //     type: mongoose.Schema.Types.ObjectId,
-        //     ref: "Zone"
-        // }],
+        zones: [{
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Zone"
+        }],
         stage: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "Stage"

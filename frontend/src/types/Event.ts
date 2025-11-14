@@ -1,5 +1,5 @@
 import { Stage } from "./Stage";
-
+import { Zone } from "./Zone";
 // Tách PlaceSchema ra cho rõ ràng
 export interface Place {
   name: string;
@@ -17,6 +17,7 @@ export interface Event {
   time: string;
   place: Place;
   stage: string | Stage;
+  zones: string[] | Zone[];
   isPublished: boolean;
   createdAt: string;
   updatedAt: string;
