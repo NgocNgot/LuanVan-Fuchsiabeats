@@ -2,6 +2,7 @@ const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY);
 const Product = require("../models/ProductModel");
 const Seat = require("../models/SeatModel");
 const Zone = require("../models/ZoneModel");
+const Event = require("../models/EventModel");
 const EventSeat = require("../models/EventSeatModel");
 
 const calculateOrderAmount = async (items) => {
@@ -23,26 +24,27 @@ const calculateBookingAmount = async (seatIds) => {
         throw new Error("Không có vé nào được chọn.");
     }
 
-    const eventSeats = await EventSeat.find({ _id: { $in: seatIds } }).populate({
-        path: "seat",
-        populate: {
-            path: "zone",
-            select: "price"
-        }
-    });
-
+    const eventSeats = await EventSeat.find({ _id: { $in: seatIds } }).populate("seat");
     if (eventSeats.length !== seatIds.length) {
         throw new Error("Một số vé không tìm thấy hoặc không hợp lệ.");
     }
+    const eventId = eventSeats[0].event;
+    const event = await Event.findById(eventId);
+    if (!event) throw new Error("Không tìm thấy sự kiện.");
 
+    const zones = await Zone.find({ stage: event.stage });
     for (const es of eventSeats) {
-        if (!es.seat || !es.seat.zone || typeof es.seat.zone.price === 'undefined') {
-            throw new Error(`Không tìm thấy giá cho vé.`);
-        }
         if (es.isBooked) {
-            throw new Error(`Vé đã được đặt. Vui lòng chọn vé khác.`);
+            throw new Error(`Vé ${es.seat.seatNumber} đã được đặt. Vui lòng chọn vé khác.`);
         }
-        totalAmount += es.seat.zone.price;
+        const seatIdStr = es.seat._id.toString();
+        const zone = zones.find(z => z.seats.map(s => s.toString()).includes(seatIdStr));
+
+        if (!zone || typeof zone.price === 'undefined') {
+            throw new Error(`Không tìm thấy giá cho vé ${es.seat.seatNumber} (Chưa được gán Zone).`);
+        }
+
+        totalAmount += zone.price;
     }
     return totalAmount;
 };

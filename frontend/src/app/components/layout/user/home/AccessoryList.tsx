@@ -9,7 +9,6 @@ import { useRouter } from "next/navigation";
 import { fetchProducts } from "@/api/products";
 import { Product } from "@/types/Product";
 import ProductCard from "../ProductCard";
-import ShoppingCartOutlinedIcon from '@mui/icons-material/ShoppingCartOutlined';
 import KeyboardArrowRightIcon from '@mui/icons-material/KeyboardArrowRight';
 
 const AccessoryList = () => {

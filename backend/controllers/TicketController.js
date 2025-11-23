@@ -7,16 +7,12 @@ const TicketController = {
         try {
             const { customerId } = req.params;
             const tickets = await Ticket.find({ customer: customerId })
-                .populate("event", "name image time place")
+                .populate("event", "name image time place stage")
                 .populate({
                     path: "eventSeat",
                     populate: {
                         path: "seat",
-                        select: "seatNumber",
-                        populate: {
-                            path: "zone",
-                            select: "name type"
-                        }
+                        select: "seatNumber"
                     }
                 })
                 .populate("booking", "status")
@@ -38,11 +34,7 @@ const TicketController = {
                     path: "eventSeat",
                     populate: {
                         path: "seat",
-                        select: "seatNumber",
-                        populate: {
-                            path: "zone",
-                            select: "name type"
-                        }
+                        select: "seatNumber"
                     }
                 })
                 .populate("booking");

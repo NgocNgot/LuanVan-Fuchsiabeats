@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import KeyboardArrowRightIcon from '@mui/icons-material/KeyboardArrowRight';
 import { fetchEvents } from "@/api/events";
@@ -10,7 +12,10 @@ import { Event } from "@/types/Event";
 
 export default function EventList() {
     const [events, setEvents] = useState<Event[]>([]);
-
+    const router = useRouter();
+    const handleClick = () => {
+        router.push("/events");
+    };
     useEffect(() => {
         fetchEvents().then(setEvents);
     }, []);
@@ -29,6 +34,7 @@ export default function EventList() {
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.9 }}
                     transition={{ type: "spring", stiffness: 300 }}
+                    onClick={handleClick}
                     className="border-2 border-dark-pink text-medium hover:bg-rose-300 hover:border-rose-300 hover:text-white text-dark-pink py-2 px-6 pr-3 rounded-full transition-colors"
                 >
                     Xem thêm <KeyboardArrowRightIcon />
@@ -50,16 +56,19 @@ export default function EventList() {
                     }
 
                     return (
+
                         <div
                             key={ev._id}
                             className={`relative rounded-lg overflow-hidden cursor-pointer group ${gridClasses}`}
                         >
-                            <Image
-                                src={`${ev.image}?w=400&h=300&fit=crop&auto=format`}
-                                alt={ev.name}
-                                fill
-                                className="object-cover transition-transform duration-600 group-hover:scale-106"
-                            />
+                            <Link href={`/event/${ev.slug}`} passHref>
+                                <Image
+                                    src={`${ev.image}?w=400&h=300&fit=crop&auto=format`}
+                                    alt={ev.name}
+                                    fill
+                                    className="object-cover transition-transform duration-600 group-hover:scale-106"
+                                />
+                            </Link>
                         </div>
                     );
                 })}

@@ -29,10 +29,6 @@ import { EventSeat } from "@/types/EventSeat";
 import { Seat } from "@/types/Seat";
 import { Zone } from "@/types/Zone";
 
-interface SeatLayout {
-    seatId: string;
-    position: [number, number, number];
-}
 interface SceneFog {
     color: string;
     near: number;
@@ -75,52 +71,54 @@ export interface SceneConfig {
     };
     lights: LightConfig[];
     geometry: GeometryConfig[];
-    seats: SeatLayout[];
 }
 
 function SeatMesh({
-    layout,
     eventSeat,
+    zone,
     isBooked,
     isSelected,
     onSelect,
-    zoneColor,
     onShowInfo,
 }: {
-    layout: SeatLayout;
-    eventSeat: EventSeat | undefined;
+    eventSeat: EventSeat;
+    zone: Zone | undefined;
     isBooked: boolean;
     isSelected: boolean;
     onSelect: (eventSeat: EventSeat) => void;
-    zoneColor: string;
     onShowInfo: (eventSeat: EventSeat | null) => void;
 }) {
     const [isHovered, setIsHovered] = useState(false);
     const meshRef = useRef<THREE.Mesh>(null!);
+    const seatData = eventSeat.seat as Seat;
+    //const zoneData = seatData.zone;
+
+    // Lấy tọa độ từ DB
+    const position: [number, number, number] = [
+        seatData.position.x,
+        seatData.position.y,
+        seatData.position.z
+    ];
 
     const color = useMemo(() => {
         if (isBooked) return "#6b7280";
         if (isSelected) return "#C26C85";
         if (isHovered) return "#fbcfe8";
-        return zoneColor;
-    }, [isBooked, isSelected, isHovered, zoneColor]);
+        return zone?.color || "#ffffff";
+    }, [isBooked, isSelected, isHovered, zone]);
 
     const handleClick = (e: any) => {
         e.stopPropagation();
-        if (eventSeat) {
-            if (!isBooked) {
-                onSelect(eventSeat);
-            }
-            onShowInfo(eventSeat);
+        if (!isBooked) {
+            onSelect(eventSeat);
         }
+        onShowInfo(eventSeat);
     };
 
     const handlePointerOver = (e: any) => {
         e.stopPropagation();
         setIsHovered(true);
-        if (eventSeat) {
-            onShowInfo(eventSeat);
-        }
+        onShowInfo(eventSeat);
     };
 
     const handlePointerOut = () => {
@@ -131,7 +129,7 @@ function SeatMesh({
         if (meshRef.current) {
             meshRef.current.scale.y = THREE.MathUtils.lerp(
                 meshRef.current.scale.y,
-                isSelected ? 1.2 : 1,
+                isSelected ? 1.5 : 1,
                 0.15
             );
         }
@@ -141,7 +139,7 @@ function SeatMesh({
         <Cylinder
             ref={meshRef}
             args={[0.5, 0.5, 1.5, 16]}
-            position={layout.position}
+            position={position}
             onClick={handleClick}
             onPointerOver={handlePointerOver}
             onPointerOut={handlePointerOut}
@@ -313,6 +311,7 @@ function CameraController({
 export interface Stage3DViewerProps {
     sceneConfig: SceneConfig;
     eventSeats: EventSeat[];
+    zones: Zone[];
     selectedEventSeats: EventSeat[];
     onSelectEventSeat: (eventSeat: EventSeat) => void;
     infoSeat: EventSeat | null;
@@ -322,24 +321,14 @@ export interface Stage3DViewerProps {
 export default function Stage3DViewer({
     sceneConfig,
     eventSeats,
+    zones,
     selectedEventSeats,
     onSelectEventSeat,
     infoSeat,
     onShowInfo,
 }: Stage3DViewerProps) {
-    const seatLayouts = sceneConfig.seats;
-
     const controlsRef = useRef<any>(null);
     const [cameraTarget, setCameraTarget] = useState<THREE.Vector3 | null>(null);
-
-    const eventSeatMap = useMemo(() => {
-        return new Map(
-            eventSeats.map((es) => {
-                const seatId = typeof es.seat === "string" ? es.seat : (es.seat as Seat)?._id;
-                return [seatId, es];
-            })
-        );
-    }, [eventSeats]);
 
     const selectedEventSeatIds = useMemo(() => {
         return new Set(selectedEventSeats.map((es) => es._id));
@@ -348,6 +337,14 @@ export default function Stage3DViewer({
     const handleCameraMoveEnd = () => {
         setCameraTarget(null);
     };
+
+    const getZoneInfo = (eventSeat: EventSeat | null) => {
+        if (!eventSeat) return null;
+        const seat = eventSeat.seat as Seat;
+        return zones.find(z => z.seats.includes(seat._id));
+    };
+
+    const currentZone = getZoneInfo(infoSeat);
 
     return (
         <Box
@@ -384,7 +381,7 @@ export default function Stage3DViewer({
             </Box>
 
             {/* Tooltip */}
-            {infoSeat && (
+            {infoSeat && currentZone && (
                 <Box
                     sx={{
                         position: "absolute",
@@ -402,16 +399,14 @@ export default function Stage3DViewer({
                         className="flex gap-6"
                     >
                         <Typography variant="body2">
-                            [{(infoSeat.seat as Seat)?.zone?.name}]
+                            [{currentZone.name}]
                             <span style={{ fontWeight: 'bold' }}>
-                                {' '}
                                 {(infoSeat.seat as Seat)?.seatNumber}
                             </span>
                         </Typography>
                         <Typography variant="body2" fontWeight="bold" className="text-dark-pink">
-                            {(infoSeat.seat as Seat)?.zone?.price.toLocaleString("vi-VN")} VND
+                            {currentZone.price?.toLocaleString("vi-VN")} VND
                         </Typography>
-
                     </Paper>
                 </Box>
             )}
@@ -442,34 +437,27 @@ export default function Stage3DViewer({
 
                     {/* Render các ghế */}
                     <group>
-                        {seatLayouts.map((layout) => {
-                            const eventSeat = eventSeatMap.get(layout.seatId);
-                            const isBooked = eventSeat ? eventSeat.isBooked : true;
-                            const isSelected = eventSeat
-                                ? selectedEventSeatIds.has(eventSeat._id)
-                                : false;
+                        {eventSeats.map((es) => {
+                            const seat = es.seat as Seat;
+                            if (!seat || !seat.position) return null;
 
-                            const zoneColor = (eventSeat?.seat as Seat)?.zone?.color || "#ffffff";
+                            const isSelected = selectedEventSeatIds.has(es._id);
+                            const seatZone = zones.find(z => z.seats.includes(seat._id));
 
-                            const handleSelect = (selectedEventSeat: EventSeat) => {
-                                onSelectEventSeat(selectedEventSeat);
-                                setCameraTarget(new THREE.Vector3(...layout.position));
-                            };
-
-                            const handleShowInfo = (hoveredEventSeat: EventSeat | null) => {
-                                onShowInfo(hoveredEventSeat || eventSeat);
+                            const handleSelect = (item: EventSeat) => {
+                                onSelectEventSeat(item);
+                                setCameraTarget(new THREE.Vector3(seat.position.x, seat.position.y, seat.position.z));
                             };
 
                             return (
                                 <SeatMesh
-                                    key={layout.seatId}
-                                    layout={layout}
-                                    eventSeat={eventSeat}
-                                    isBooked={isBooked}
+                                    key={es._id}
+                                    eventSeat={es}
+                                    zone={seatZone}
+                                    isBooked={es.isBooked}
                                     isSelected={isSelected}
                                     onSelect={handleSelect}
-                                    zoneColor={zoneColor}
-                                    onShowInfo={handleShowInfo}
+                                    onShowInfo={onShowInfo}
                                 />
                             );
                         })}

@@ -205,12 +205,10 @@ export default function LoginModal({ open, onClose, onOpenRegister }: LoginModal
                                     },
                                 }}
                             />
-                            {/* Error + Quên mật khẩu */}
+
                             <div className="flex justify-between items-center text-sm min-h-[20px] px-1 mt-1.5">
                                 <span className="text-pink">{errorMesage}</span>
-                                <span className="text-dark-pink font-medium hover:text-rose-400 cursor-pointer">
-                                    Quên mật khẩu?
-                                </span>
+
                             </div>
                         </div>
 
@@ -230,14 +228,7 @@ export default function LoginModal({ open, onClose, onOpenRegister }: LoginModal
                         >
                             ĐĂNG NHẬP
                         </Button>
-                        <span className="text-gray-800 text-sm text-center py-2">_hoặc_</span>
-                        {/* Button Google */}
-                        <button
-                            className="w-full bg-white text-gray-800 border border-dark-pink font-medium py-2 rounded-lg hover:bg-rose-400 transition-colors"
-                            onClick={handleGoogleButton}
-                        >
-                            Đăng nhập bằng Google
-                        </button>
+
                         <span className="text-gray-800 text-sm text-center pt-4">
                             Bạn chưa có tài khoản?
                             <span

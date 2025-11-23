@@ -42,6 +42,15 @@ const ZoneController = {
         }
     },
 
+    getAllZones: async (req, res) => {
+        try {
+            const zones = await Zone.find();
+            res.json({ success: true, data: zones });
+        } catch (err) {
+            res.status(500).json({ success: false, message: err.message });
+        }
+    },
+
     // Cập nhật Zone
     updateZone: async (req, res) => {
         try {
@@ -63,7 +72,6 @@ const ZoneController = {
             const deletedZone = await Zone.findByIdAndDelete(req.params.id);
             if (!deletedZone) return res.status(404).json({ success: false, message: "Zone not found" });
 
-            // Xóa Zone ref khỏi Event
             await Event.findByIdAndUpdate(deletedZone.event, {
                 $pull: { zones: deletedZone._id }
             });
@@ -72,6 +80,20 @@ const ZoneController = {
             res.status(500).json({ success: false, message: err.message });
         }
     },
+    // deleteZone: async (req, res) => {
+    //     try {
+    //         const deletedZone = await Zone.findByIdAndDelete(req.params.id);
+    //         if (!deletedZone) return res.status(404).json({ success: false, message: "Zone not found" });
+
+    //         // Xóa Zone ref khỏi Event
+    //         await Event.findByIdAndUpdate(deletedZone.event, {
+    //             $pull: { zones: deletedZone._id }
+    //         });
+    //         res.json({ success: true, message: "Zone deleted" });
+    //     } catch (err) {
+    //         res.status(500).json({ success: false, message: err.message });
+    //     }
+    // },
 };
 
 module.exports = ZoneController;

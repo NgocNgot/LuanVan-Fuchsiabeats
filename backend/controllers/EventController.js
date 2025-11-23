@@ -1,35 +1,41 @@
 const Event = require("../models/EventModel");
 const Stage = require("../models/StageModel");
 const EventSeat = require("../models/EventSeatModel");
+const slugify = require("slugify");
 
 const EventController = {
     // Tạo Event mới
     createEvent: async (req, res) => {
         try {
-            const newEvent = new Event(req.body);
-            const savedEvent = await newEvent.save();
+            const { name, slug } = req.body;
+            let eventSlug = slug
+                ? slug.trim()
+                : slugify(name, { lower: true, strict: true });
 
-            if (savedEvent.stage) {
-                const stage = await Stage.findById(savedEvent.stage);
-                const seats = await Seat.find({ stage: stage._id });
-                const eventSeatsToCreate = seats.map(seat => ({
-                    event: savedEvent._id,
-                    seat: seat._id,
-                    isBooked: false
-                }));
-
-                if (eventSeatsToCreate.length > 0) {
-                    await EventSeat.insertMany(eventSeatsToCreate);
-                }
+            const existingSlug = await Event.findOne({ slug: eventSlug });
+            if (existingSlug) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Slug đã tồn tại. Vui lòng chọn slug khác."
+                });
             }
+
+            const newEvent = new Event({
+                ...req.body,
+                slug: eventSlug
+            });
+            const savedEvent = await newEvent.save();
 
             res.status(201).json({ success: true, data: savedEvent });
         } catch (err) {
+            if (err.code === 11000 && err.keyPattern && err.keyPattern.slug) {
+                return res.status(400).json({ success: false, message: "Slug đã tồn tại." });
+            }
             res.status(500).json({ success: false, message: err.message });
         }
     },
 
-    // Lấy tất cả Event (public, đã publish)
+    // Lấy tất cả Event
     getAllEvents: async (req, res) => {
         try {
             const events = await Event.find({ isPublished: true })
@@ -60,9 +66,7 @@ const EventController = {
 
             if (timeFrom || timeTo) {
                 query.time = {};
-                // Lớn hơn hoặc bằng ngày bắt đầu
                 if (timeFrom) query.time.$gte = new Date(timeFrom);
-                // Nhỏ hơn hoặc bằng ngày kết thúc
                 if (timeTo) query.time.$lte = new Date(timeTo);
             }
 

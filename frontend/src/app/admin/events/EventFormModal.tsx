@@ -20,12 +20,8 @@ import {
     Switch,
     FormControlLabel,
     Typography,
-    Divider,
-    List,
-    ListItem,
-    ListItemText
 } from "@mui/material";
-import { Event, Place } from "@/types/Event";
+import { Event } from "@/types/Event";
 import { Stage } from "@/types/Stage";
 import { Zone } from "@/types/Zone";
 import { uploadImages } from "@/api/uploads";
@@ -50,7 +46,7 @@ interface EventFormModalProps {
     onClose: () => void;
     onSave: (formData: Partial<Event>) => Promise<void>;
     eventToEdit: Event | null;
-    stages: Stage[]; // Nhận danh sách stages
+    stages: Stage[];
 }
 
 const initialFormData: FormData = {
@@ -61,7 +57,7 @@ const initialFormData: FormData = {
     placeName: "",
     placeAddress: "",
     placeCity: "",
-    eventType: "", // Giá trị mặc định
+    eventType: "",
     stage: "",
     isPublished: false,
     image: "",
@@ -72,8 +68,11 @@ const formatDateTimeForInput = (date: string | Date | undefined): string => {
     if (!date) return "";
     try {
         const d = new Date(date);
-        const dOffset = new Date(d.getTime() - (d.getTimezoneOffset() * 60000) + (7 * 3600000));
-        return dOffset.toISOString().slice(0, 16);
+        // Lấy độ lệch múi giờ (phút). VD: VN là -420 phút
+        const offsetCtx = d.getTimezoneOffset();
+        // Trừ đi độ lệch (trừ của số âm thành cộng) để ra giờ địa phương
+        const localDate = new Date(d.getTime() - (offsetCtx * 60000));
+        return localDate.toISOString().slice(0, 16);
     } catch (e) {
         return "";
     }
@@ -175,6 +174,32 @@ const EventFormModal: React.FC<EventFormModalProps> = ({
         }
     };
 
+    const isImageUrl = (url: string) => {
+        return url.match(/\.(jpeg|jpg|gif|png|webp)$/i) || url.includes("r2.dev") || url.startsWith("http");
+    }
+
+    const handleUploadDescriptionImages = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const files = e.target.files;
+        if (!files || files.length === 0) return;
+
+        setIsSaving(true);
+        try {
+            const uploadedUrls = await uploadImages(Array.from(files));
+            if (uploadedUrls.length > 0) {
+                setFormData((prev) => ({
+                    ...prev,
+                    description: prev.description
+                        ? prev.description + "\n" + uploadedUrls.join("\n")
+                        : uploadedUrls.join("\n"),
+                }));
+            }
+        } catch (error) {
+            console.error("Upload description image error:", error);
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
     const handleSubmit = async () => {
         setIsSaving(true);
         const dataToSave: Partial<Event> = {
@@ -262,17 +287,77 @@ const EventFormModal: React.FC<EventFormModalProps> = ({
                             size="small"
                         />
                     </Grid>
-                    <Grid size={{ xs: 12, sm: 6 }}>
-                        <TextField
-                            name="description"
-                            label="Mô Tả"
-                            value={formData.description}
-                            onChange={handleChange}
-                            fullWidth
-                            multiline
-                            rows={4}
-                            size="small"
-                        />
+
+                    <Grid size={{ xs: 12, sm: 6 }} container spacing={1}>
+                        <Grid size={{ xs: 12, md: 12 }}>
+                            <Box >
+                                <TextField
+                                    name="description"
+                                    label="Nội dung chi tiết (Mỗi dòng là 1 đoạn văn hoặc 1 link ảnh)"
+                                    value={formData.description}
+                                    onChange={handleChange}
+                                    fullWidth
+                                    multiline
+                                    rows={4}
+                                    size="small"
+                                />
+                            </Box>
+                        </Grid>
+
+                        <Grid size={12} container justifyContent="space-between" alignItems="end">
+                            <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+
+                                {formData.description
+                                    ? formData.description.split('\n').map((line, index) => {
+                                        const text = line.trim();
+                                        if (!text) return null;
+                                        if (isImageUrl(text)) {
+                                            return (
+                                                <Box key={index} sx={{ my: 1 }}>
+                                                    <Box
+                                                        sx={{
+                                                            position: "relative",
+                                                            width: 100,
+                                                            height: 40,
+                                                            borderRadius: 1,
+                                                            overflow: "hidden",
+                                                            border: "1px solid #ddd",
+                                                            bgcolor: 'white'
+                                                        }}
+                                                    >
+                                                        <Image
+                                                            src={text}
+                                                            alt={`desc-img-${index}`}
+                                                            fill
+                                                            style={{ objectFit: "cover" }}
+                                                            onError={(e) => (e.currentTarget.src = "https://placehold.co/140x80?text=Link+Lỗi")}
+                                                        />
+                                                    </Box>
+                                                </Box>
+                                            );
+                                        }
+
+                                    })
+                                    : <Typography variant="caption" color="text.disabled">Chưa có nội dung</Typography>
+                                }
+
+                            </Box>
+                            <Button
+                                variant="outlined"
+                                component="label"
+                                sx={{ mb: 1 }}
+                                disabled={isSaving}
+                            >
+                                {isSaving ? "Đang tải..." : "Tải ảnh lên"}
+                                <input
+                                    type="file"
+                                    hidden
+                                    multiple
+                                    accept="image/*"
+                                    onChange={handleUploadDescriptionImages}
+                                />
+                            </Button>
+                        </Grid>
                     </Grid>
                     <Grid size={{ xs: 12, sm: 6 }} container spacing={2}>
                         <Grid size={{ xs: 12, sm: 6 }}>
@@ -305,72 +390,33 @@ const EventFormModal: React.FC<EventFormModalProps> = ({
                                 size="small"
                             />
                         </Grid>
-                    </Grid>
-
-                    <Grid size={{ xs: 12, sm: 6 }} container spacing={2}>
-                        <Grid size={{ xs: 12, sm: 6 }}>
-                            <Autocomplete
-                                options={stages}
-                                getOptionLabel={(option) => option.name}
-                                value={selectedStage}
-                                onChange={handleStageChange}
-                                size="small"
-                                renderInput={(params) => (
-                                    <TextField {...params} label="Sân khấu" fullWidth />
-                                )}
-                            />
-                        </Grid>
-                        <Grid size={{ xs: 12, sm: 6 }} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'end' }}>
-                            <FormControlLabel
-                                control={
-                                    <Switch
-                                        checked={formData.isPublished}
-                                        onChange={handleChange}
-                                        name="isPublished"
-                                        size="small"
-                                    />
-                                }
-                                label="Hiển thị"
-                            />
-                        </Grid>
-                        {zones.length > 0 && (
-                            <Grid size={12}>
-                                <Box sx={{ border: '1px solid #ddd', borderRadius: 1, overflow: 'hidden' }}>
-                                    {zones.map((zone) => (
-                                        <Box
-                                            key={zone._id}
-                                            sx={{
-                                                display: 'flex',
-                                                justifyContent: 'space-between',
-                                                alignItems: 'center',
-                                                px: 2,
-                                                py: 1,
-                                                bgcolor: '#f9f9f9',
-                                                borderBottom: '1px solid #eee',
-                                                '&:last-child': { borderBottom: 'none' },
-                                            }}
-                                        >
-                                            <Typography variant="inherit">
-                                                {zone.name}
-                                            </Typography>
-                                            <Typography variant="body2">
-                                                {zone.type}
-                                            </Typography>
-                                            <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                                                {zone.price.toLocaleString('vi-VN')} VND
-                                            </Typography>
-                                            <Box
-                                                sx={{
-                                                    width: 60,
-                                                    height: 20,
-                                                    bgcolor: zone.color
-                                                }}
-                                            />
-                                        </Box>
-                                    ))}
-                                </Box>
+                        <Grid size={{ xs: 12, sm: 12 }} container spacing={2}>
+                            <Grid size={{ xs: 12, sm: 6 }}>
+                                <Autocomplete
+                                    options={stages}
+                                    getOptionLabel={(option) => option.name}
+                                    value={selectedStage}
+                                    onChange={handleStageChange}
+                                    size="small"
+                                    renderInput={(params) => (
+                                        <TextField {...params} label="Sân khấu" fullWidth />
+                                    )}
+                                />
                             </Grid>
-                        )}
+                            <Grid size={{ xs: 12, sm: 6 }} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'end' }}>
+                                <FormControlLabel
+                                    control={
+                                        <Switch
+                                            checked={formData.isPublished}
+                                            onChange={handleChange}
+                                            name="isPublished"
+                                            size="small"
+                                        />
+                                    }
+                                    label="Hiển thị"
+                                />
+                            </Grid>
+                        </Grid>
                     </Grid>
 
                     <Grid size={{ xs: 12, sm: 6 }} container spacing={2}>
@@ -387,7 +433,7 @@ const EventFormModal: React.FC<EventFormModalProps> = ({
                         </Grid>
 
                         <Grid size={12} container justifyContent="space-between" alignItems="end">
-                            <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mt: 2 }}>
+                            <Box sx={{ display: "flex", flexWrap: "wrap" }}>
                                 {formData.image
                                     .split(/,|\n/)
                                     .map((url) => url.trim())
@@ -436,6 +482,45 @@ const EventFormModal: React.FC<EventFormModalProps> = ({
 
                     </Grid>
 
+
+                    {zones.length > 0 && (
+                        <Grid size={{ xs: 12, sm: 6 }}>
+                            <Box sx={{ border: '1px solid #ddd', borderRadius: 1, overflow: 'hidden' }}>
+                                {zones.map((zone) => (
+                                    <Box
+                                        key={zone._id}
+                                        sx={{
+                                            display: 'flex',
+                                            justifyContent: 'space-between',
+                                            alignItems: 'center',
+                                            px: 2,
+                                            py: 0.9,
+                                            bgcolor: '#f9f9f9',
+                                            borderBottom: '1px solid #eee',
+                                            '&:last-child': { borderBottom: 'none' },
+                                        }}
+                                    >
+                                        <Typography variant="inherit">
+                                            {zone.name}
+                                        </Typography>
+                                        <Typography variant="body2">
+                                            {zone.type}
+                                        </Typography>
+                                        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                                            {zone.price.toLocaleString('vi-VN')} VND
+                                        </Typography>
+                                        <Box
+                                            sx={{
+                                                width: 60,
+                                                height: 20,
+                                                bgcolor: zone.color
+                                            }}
+                                        />
+                                    </Box>
+                                ))}
+                            </Box>
+                        </Grid>
+                    )}
                 </Grid>
             </DialogContent>
             <DialogActions sx={{ p: 3 }}>

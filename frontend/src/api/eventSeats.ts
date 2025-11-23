@@ -21,3 +21,18 @@ export const fetchEventSeatsByEventId = async (
     throw error;
   }
 };
+
+export const createEventSeatsBulk = async (
+  eventId: string,
+  seatIds: string[],
+  token?: string
+) => {
+  return apiFetch("/api/event-seats/bulk", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ eventId, seatIds }),
+  });
+};

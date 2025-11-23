@@ -12,6 +12,8 @@ import { Zone } from "@/types/Zone";
 import { EventSeat } from "@/types/EventSeat";
 
 import { getBookingByIdAPI } from "@/api/bookings";
+import { fetchZonesByStageId } from "@/api/zones";
+
 import { Button, CircularProgress, Alert, Box, Typography, Paper, Divider } from "@mui/material";
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import { format } from "date-fns";
@@ -21,6 +23,7 @@ function BookingSuccessContent() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const [booking, setBooking] = useState<Booking | null>(null);
+    const [zones, setZones] = useState<Zone[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
@@ -40,17 +43,25 @@ function BookingSuccessContent() {
             return;
         }
 
-        getBookingByIdAPI(bookingId)
-            .then(data => {
-                setBooking(data);
-            })
-            .catch(err => {
+        const fetchData = async () => {
+            try {
+                const bookingData = await getBookingByIdAPI(bookingId);
+                setBooking(bookingData);
+                const event = bookingData.event as Event;
+                const stageId = typeof event.stage === 'object' ? (event.stage as any)._id : event.stage;
+
+                if (stageId) {
+                    const zonesData = await fetchZonesByStageId(stageId);
+                    setZones(zonesData);
+                }
+            } catch (err) {
                 console.error(err);
-                setError("Không thể tải thông tin đặt vé.");
-            })
-            .finally(() => {
+                setError("Lỗi tải dữ liệu.");
+            } finally {
                 setLoading(false);
-            });
+            }
+        };
+        fetchData();
     }, [bookingId]);
 
     if (loading) {
@@ -66,6 +77,7 @@ function BookingSuccessContent() {
     }
 
     const event = booking.event as Event;
+    const findZone = (seatId: string) => zones.find(z => z.seats.includes(seatId));
 
     return (
         <Paper elevation={0} sx={{ p: { xs: 2, md: 4 }, border: 1, borderColor: 'grey.200', borderRadius: 3 }}>
@@ -88,7 +100,7 @@ function BookingSuccessContent() {
                     {(booking.tickets as Ticket[]).map(ticket => {
                         const eventSeat = ticket.eventSeat as EventSeat;
                         const seat = eventSeat.seat as Seat;
-                        const zone = seat.zone as Zone;
+                        const zone = findZone(seat._id);
                         const imageUrl = event.image || "/placeholder.jpg";
 
                         return (

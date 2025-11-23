@@ -6,6 +6,7 @@ export interface Zone {
   type: "Standing" | "Seated" | "VIP";
   color?: string;
   stage: string;
+  seats: string[];
   createdAt: string;
   updatedAt: string;
 }
