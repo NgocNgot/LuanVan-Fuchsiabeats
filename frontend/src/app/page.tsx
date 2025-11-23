@@ -81,7 +81,6 @@ export default function Home() {
                   height={500}
                   className=" object-cover"
                 />
-                {/* Nút đóng */}
 
               </motion.div>
               <button

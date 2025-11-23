@@ -15,7 +15,6 @@ const StageController = {
         }
     },
 
-    // Lấy tất cả Stages
     getAllStages: async (req, res) => {
         try {
             const stages = await Stage.find();
@@ -32,16 +31,40 @@ const StageController = {
             if (!stage) {
                 return res.status(404).json({ success: false, message: "Stage không tồn tại" });
             }
-
-            // Lấy các Zones và Seats thuộc Stage này
             const zones = await Zone.find({ stage: stage._id });
-            const seats = await Seat.find({ stage: stage._id }).populate("zone", "name price color type");
+            const seats = await Seat.find({ stage: stage._id });
 
             res.json({ success: true, data: { stage, zones, seats } });
         } catch (err) {
             res.status(500).json({ success: false, message: err.message });
         }
     },
+
+    updateStage: async (req, res) => {
+        try {
+            const updatedStage = await Stage.findByIdAndUpdate(
+                req.params.id,
+                { $set: req.body },
+                { new: true }
+            );
+            if (!updatedStage) return res.status(404).json({ success: false, message: "Stage không tồn tại" });
+            res.json({ success: true, data: updatedStage });
+        } catch (err) {
+            res.status(500).json({ success: false, message: err.message });
+        }
+    },
+
+    deleteStage: async (req, res) => {
+        try {
+            const deletedStage = await Stage.findByIdAndDelete(req.params.id);
+            if (!deletedStage) return res.status(404).json({ success: false, message: "Stage không tồn tại" });
+
+            res.json({ success: true, message: "Đã xóa sân khấu thành công" });
+        } catch (err) {
+            res.status(500).json({ success: false, message: err.message });
+        }
+    },
+
 };
 
 module.exports = StageController;

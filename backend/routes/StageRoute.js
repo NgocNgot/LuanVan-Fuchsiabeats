@@ -14,4 +14,15 @@ router.post(
     StageController.createStage
 );
 
+router.put(
+    '/:id',
+    authMiddleware,
+    checkPermission("UPDATE_STAGE"),
+    StageController.updateStage
+);
+router.delete(
+    '/:id',
+    authMiddleware,
+    checkPermission("DELETE_STAGE"),
+    StageController.deleteStage);
 module.exports = router;

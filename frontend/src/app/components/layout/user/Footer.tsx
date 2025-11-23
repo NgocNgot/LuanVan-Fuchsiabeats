@@ -1,18 +1,14 @@
 "use client";
 import React from "react";
-import Image from "next/image"; // Dùng cho logo
-import Link from "next/link"; // Dùng cho các link điều hướng
+import Image from "next/image";
+import Link from "next/link";
 
 export default function Footer() {
     return (
-        // mt-16 là một giá trị chuẩn của Tailwind, gần với mt-15 của bạn
         <footer className="mt-15">
 
-            {/* Phần nội dung chính của Footer (màu hồng nhạt) */}
             <div className="bg-rose-50 text-gray-800 py-6 px-8">
                 <div className="container mx-auto grid grid-cols-1 md:grid-cols-4 gap-8">
-
-                    {/* Column 1: Logo */}
                     <div className="flex items-start justify-center md:justify-start">
                         <Image
                             src="https://pub-394a1c2da0f349e4b438d23154bd1c47.r2.dev/Logo.png"
@@ -74,7 +70,7 @@ export default function Footer() {
                                 </Link>
                             </li>
                             <li>
-                                <Link href="/shop?categoryName=Event" className="hover:text-rose-300 transition-colors">
+                                <Link href="/events" className="hover:text-rose-300 transition-colors">
                                     Sự kiện
                                 </Link>
                             </li>

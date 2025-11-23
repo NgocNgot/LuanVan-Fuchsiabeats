@@ -45,3 +45,36 @@ export const fetchStages = async (): Promise<Stage[]> => {
     throw error;
   }
 };
+
+export const createStage = async (data: Partial<Stage>, token?: string) => {
+  return apiFetch<{ data: Stage }>("/api/stages", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(data),
+  });
+};
+
+export const updateStage = async (
+  id: string,
+  data: Partial<Stage>,
+  token?: string
+) => {
+  return apiFetch<{ data: Stage }>(`/api/stages/${id}`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(data),
+  });
+};
+
+export const deleteStage = async (id: string, token?: string) => {
+  return apiFetch(`/api/stages/${id}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+};

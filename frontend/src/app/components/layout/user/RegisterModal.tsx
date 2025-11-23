@@ -323,26 +323,6 @@ export default function RegisterModal({
                             ĐĂNG KÝ
                         </Button>
 
-                        <span className="text-gray-800 text-sm text-center py-1">
-                            _hoặc_
-                        </span>
-
-                        {/* Button Google */}
-                        <Button
-                            fullWidth
-                            sx={{
-                                border: "1px solid #c26c85",
-                                borderRadius: "8px",
-                                py: 1,
-                                color: "#c26c85",
-                                backgroundColor: "white",
-                                "&:hover": { backgroundColor: "#fbe7ec" },
-                            }}
-                            onClick={loginWithGoogle}
-                        >
-                            Đăng ký bằng Google
-                        </Button>
-
                         <span className="text-gray-800 text-sm text-center pt-4">
                             Bạn đã có tài khoản?
                             <span

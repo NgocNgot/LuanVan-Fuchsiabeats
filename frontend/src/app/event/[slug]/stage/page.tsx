@@ -29,23 +29,31 @@ import {
     CircularProgress,
 } from "@mui/material";
 
+const findZoneForSeat = (seatId: string, zones: Zone[]) => {
+    return zones.find(z => z.seats.includes(seatId)); // Check xem ID ghế có trong mảng seats của Zone không
+};
+
 function CheckoutBar({
     selectedEventSeats,
+    zones,
     onCheckout,
     onClear,
 }: {
     selectedEventSeats: EventSeat[];
+    zones: Zone[];
     onCheckout: () => void;
     onClear: () => void;
 }) {
     const { total, count } = useMemo(() => {
         let c = selectedEventSeats.length;
         let t = selectedEventSeats.reduce((acc, es) => {
-            const price = (es.seat as Seat)?.zone?.price || 0;
+            const seat = es.seat as Seat;
+            const zone = findZoneForSeat(seat._id, zones);
+            const price = zone?.price || 0;
             return acc + price;
         }, 0);
         return { total: t, count: c };
-    }, [selectedEventSeats]);
+    }, [selectedEventSeats, zones]);
 
     if (count === 0) return null;
 
@@ -112,35 +120,22 @@ export default function EventStagePage() {
                     const eventData = await getEventBySlug(slug);
                     setEvent(eventData);
 
-                    const stageId =
-                        typeof eventData.stage === "object"
-                            ? (eventData.stage as any)?._id
-                            : eventData.stage;
+                    const stageId = typeof eventData.stage === "object" ? (eventData.stage as any)?._id : eventData.stage;
 
                     if (stageId) {
+                        // 2. Lấy Stage Model
                         const stageData = await getStageById(stageId);
-                        if (!stageData.modelUrl) {
-                            throw new Error("Không tìm thấy cấu hình 3D (modelUrl) cho sân khấu này.");
+                        if (stageData.modelUrl) {
+                            const response = await fetch(stageData.modelUrl);
+                            const configData: SceneConfig = await response.json();
+                            setSceneConfig(configData);
                         }
-
-                        const response = await fetch(stageData.modelUrl);
-                        if (!response.ok) {
-                            throw new Error(`Không thể tải file cấu hình 3D: ${response.statusText}`);
-                        }
-                        const configData: SceneConfig = await response.json();
-
-                        if (!configData.seats || !configData.geometry || !configData.lights) {
-                            throw new Error("File cấu hình 3D không hợp lệ. Thiếu 'seats', 'geometry' hoặc 'lights'.");
-                        }
-                        setSceneConfig(configData);
-
+                        // 3. Lấy Zones (Quan trọng: Zone chứa mảng seat IDs)
                         const zonesData = await fetchZonesByStageId(stageId);
                         setZones(zonesData);
-                    } else {
-                        setZones([]);
-                        throw new Error("Sự kiện này không có thông tin sân khấu.");
                     }
 
+                    // 4. Lấy EventSeats (Chỉ chứa Seat info, không có Zone info)
                     const eventSeatsData = await fetchEventSeatsByEventId(eventData._id);
                     setEventSeats(eventSeatsData);
 
@@ -239,6 +234,7 @@ export default function EventStagePage() {
                 <Stage3DViewer
                     sceneConfig={sceneConfig}
                     eventSeats={eventSeats}
+                    zones={zones}
                     selectedEventSeats={selectedEventSeats}
                     onSelectEventSeat={handleSelectEventSeat}
                     infoSeat={infoSeat}
@@ -248,6 +244,7 @@ export default function EventStagePage() {
 
             <CheckoutBar
                 selectedEventSeats={selectedEventSeats}
+                zones={zones}
                 onCheckout={handleCheckout}
                 onClear={handleClearSelection}
             />

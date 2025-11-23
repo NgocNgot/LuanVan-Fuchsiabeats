@@ -18,7 +18,6 @@ const BookingController = {
             return res.status(400).json({ success: false, message: "Thiếu thông tin cần thiết." });
         }
         try {
-
             const customer = await Customer.findById(customerId);
             if (!customer) throw new Error("Không tìm thấy khách hàng.");
             const event = await Event.findById(eventId);
@@ -39,27 +38,33 @@ const BookingController = {
             const eventSeats = await EventSeat.find({
                 event: eventId,
                 _id: { $in: seatIds }
-            }).populate({
-                path: "seat",
-                populate: { path: "zone", select: "price" }
-            });
+            }).populate("seat");
 
             if (eventSeats.length !== seatIds.length) {
                 throw new Error("Một số vé không hợp lệ hoặc không tìm thấy.");
             }
-
+            const zones = await Zone.find({ stage: event.stage });
             let totalAmount = 0;
             const eventSeatsToUpdate = [];
+            const ticketDataList = [];
 
             for (const es of eventSeats) {
                 if (es.isBooked) {
                     throw new Error(`Vé ${es.seat.seatNumber || es.seat._id} đã được đặt.`);
                 }
-                if (!es.seat.zone || typeof es.seat.zone.price === 'undefined') {
-                    throw new Error(`Không tìm thấy giá cho vé ${es.seat.seatNumber}.`);
+                // Tìm Zone chứa ghế này
+                const seatIdStr = es.seat._id.toString();
+                const zone = zones.find(z => z.seats.map(s => s.toString()).includes(seatIdStr));
+
+                if (!zone) {
+                    throw new Error(`Ghế ${es.seat.seatNumber} chưa được phân vào Zone nào.`);
                 }
-                totalAmount += es.seat.zone.price;
+                totalAmount += zone.price;
                 eventSeatsToUpdate.push(es._id);
+                ticketDataList.push({
+                    eventSeat: es._id,
+                    price: zone.price
+                });
             }
 
             const newBooking = new Booking({
@@ -81,19 +86,13 @@ const BookingController = {
             newBooking.payment = newPayment._id;
 
             if (paymentStatus === "succeeded") {
-                const createdTickets = [];
-                for (const es of eventSeats) {
-                    const price = (es.seat.zone && typeof es.seat.zone.price !== 'undefined') ? es.seat.zone.price : 0;
-
-                    const newTicket = new Ticket({
-                        booking: newBooking._id,
-                        customer: customerId,
-                        event: eventId,
-                        eventSeat: es._id,
-                        price: price,
-                    });
-                    createdTickets.push(newTicket);
-                }
+                const createdTickets = ticketDataList.map(td => new Ticket({
+                    booking: newBooking._id,
+                    customer: customerId,
+                    event: eventId,
+                    eventSeat: td.eventSeat,
+                    price: td.price,
+                }));
 
                 const savedTickets = await Ticket.insertMany(createdTickets);
                 newBooking.tickets = savedTickets.map(t => t._id);
@@ -146,18 +145,14 @@ const BookingController = {
                     populate: { path: "user", select: "name email" }
                 })
                 .populate("payment", "status amount")
-                .populate("event", "name image slug time place")
+                .populate("event", "name image slug time place stage")
                 .populate({
                     path: "tickets",
                     populate: {
                         path: "eventSeat",
                         populate: {
                             path: "seat",
-                            select: "seatNumber",
-                            populate: {
-                                path: "zone",
-                                select: "name type"
-                            }
+                            select: "seatNumber position"
                         }
                     }
                 });

@@ -237,6 +237,7 @@ export default function EventManagementPage() {
         {
             field: "city",
             headerName: "Thành phố",
+            sortable: false,
             minWidth: 180,
             headerAlign: 'center',
             align: 'center',

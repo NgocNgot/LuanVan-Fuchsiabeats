@@ -15,6 +15,8 @@ import { Seat } from "@/types/Seat";
 import { getCustomerIdFromToken } from "@/api/customers"; // Giả sử bạn có file này
 import { createBookingAPI } from "@/api/bookings";
 import { createBookingPaymentIntentAPI } from "@/api/payments";
+import { fetchZonesByStageId } from "@/api/zones";
+import { getEventById } from "@/api/events";
 
 import Breadcrumb from "@/app/components/layout/user/Breadcrumb";
 
@@ -34,6 +36,9 @@ const CheckoutForm = ({ onReady }: any) => {
     return <PaymentElement id="payment-element" />;
 };
 
+const findZone = (seatId: string, zones: Zone[]) => {
+    return zones.find(z => z.seats.includes(seatId));
+};
 
 export default function BookingPage() {
     const router = useRouter();
@@ -44,6 +49,7 @@ export default function BookingPage() {
 
     const [bookingItems, setBookingItems] = useState<EventSeat[]>([]);
     const [eventId, setEventId] = useState<string | null>(null);
+    const [zones, setZones] = useState<Zone[]>([]);
     const [clientSecret, setClientSecret] = useState("");
     const [loading, setLoading] = useState(true);
     const [totalAmount, setTotalAmount] = useState<number | null>(null);
@@ -60,7 +66,25 @@ export default function BookingPage() {
         setBookingItems(parsedItems);
         setEventId(eventIdJson);
     }, [router]);
+    useEffect(() => {
+        if (eventId) {
+            const loadZones = async () => {
+                try {
+                    // Lấy Event để biết StageID
+                    const eventData = await getEventById(eventId);
+                    const stageId = typeof eventData.stage === 'object' ? (eventData.stage as any)._id : eventData.stage;
 
+                    if (stageId) {
+                        const zonesData = await fetchZonesByStageId(stageId);
+                        setZones(zonesData);
+                    }
+                } catch (error) {
+                    console.error("Lỗi tải Zones:", error);
+                }
+            };
+            loadZones();
+        }
+    }, [eventId]);
     useEffect(() => {
         if (bookingItems.length > 0) {
             setMessage(null);
@@ -175,14 +199,16 @@ export default function BookingPage() {
                             <ul className="list-disc pl-5 text-sm text-gray-700">
                                 {bookingItems.map(item => {
                                     const seat = item.seat as Seat;
-                                    const zone = seat.zone as Zone;
+                                    const zone = findZone(seat._id, zones);
                                     return (
                                         <li key={item._id}>
                                             <div className="flex justify-between">
                                                 <span>
-                                                    [{zone.name}] {seat.seatNumber}
+                                                    {zone ? `[${zone.name}]` : '[N/A]'} {seat.seatNumber}
                                                 </span>
-                                                <span className="font-semibold"> {zone.price.toLocaleString("vi-VN")} VND</span>
+                                                <span className="font-semibold">
+                                                    {zone ? zone.price.toLocaleString("vi-VN") : "0"} VND
+                                                </span>
                                             </div>
                                         </li>
                                     );

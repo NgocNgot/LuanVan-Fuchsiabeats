@@ -7,8 +7,8 @@ import { motion, AnimatePresence } from "framer-motion";
 
 import { Event } from "@/types/Event";
 import { fetchEvents, EventFilters } from "@/api/events";
-import EventFilterSidebar from "./EventFilterSidebar"; // Import filter mới
-import EventCard from "@/app/components/layout/user/EventCard"; // Import card mới
+import EventFilterSidebar from "./EventFilterSidebar";
+import EventCard from "@/app/components/layout/user/EventCard";
 import Breadcrumb from "../components/layout/user/Breadcrumb";
 
 import { Grid, Pagination } from "@mui/material";
@@ -21,7 +21,7 @@ export default function EventsPage() {
         window.scrollTo({ top: 0, behavior: "smooth" });
     }, [searchParams]);
 
-    const [sortOption, setSortOption] = useState("upcoming");
+    const [sortOption, setSortOption] = useState("latest");
 
     const activeFilters: EventFilters = {
         eventType: searchParams.get("eventType"),
@@ -30,22 +30,18 @@ export default function EventsPage() {
         timeTo: searchParams.get("timeTo"),
     };
 
-    // State 1: Lưu trữ data gốc, chưa qua xử lý từ API
     const [allFetchedEvents, setAllFetchedEvents] = useState<Event[]>([]);
-    // State 2: Lưu trữ data đã được lọc/sắp xếp để hiển thị
     const [events, setEvents] = useState<Event[]>([]);
 
     const [loading, setLoading] = useState(true);
     const [currentPage, setCurrentPage] = useState(1);
-    const eventsPerPage = 12;
+    const eventsPerPage = 15;
 
-    // Hàm fetch data (CHỈ FETCH VÀ SET DATA GỐC)
     const fetchAndSetEvents = async (filters: EventFilters) => {
         setLoading(true);
         setCurrentPage(1);
         try {
             const data = await fetchEvents(filters);
-            // Chỉ set data gốc, không sắp xếp ở đây
             setAllFetchedEvents(data);
         } catch (err) {
             console.error("Error loading events:", err);
@@ -55,33 +51,26 @@ export default function EventsPage() {
         }
     };
 
-    // [EFFECT 1] Gọi API khi filter (searchParams) thay đổi
     useEffect(() => {
         fetchAndSetEvents(activeFilters);
     }, [searchParams]);
 
-    // [EFFECT 2] Xử lý lọc và sắp xếp bất cứ khi nào data gốc hoặc sortOption thay đổi
     useEffect(() => {
         let processedEvents = [...allFetchedEvents];
         const today = new Date();
-        today.setHours(0, 0, 0, 0); // Chuẩn hóa về 0h00'00" để so sánh ngày
+        today.setHours(0, 0, 0, 0);
 
-        // 1. LỌC (FILTER) THEO YÊU CẦU
         if (sortOption === "upcoming") {
-            // Lọc bỏ các event đã diễn ra (trước ngày hôm nay)
             processedEvents = processedEvents.filter(event => {
                 const eventDate = new Date(event.time);
                 return eventDate.getTime() >= today.getTime();
             });
         }
-        // (Các sort khác như 'latest' sẽ hiển thị cả event đã qua)
-
-        // 2. SẮP XẾP (SORT)
         switch (sortOption) {
-            case "upcoming": // Sắp diễn ra (gần nhất -> xa nhất)
+            case "upcoming":
                 processedEvents.sort((a, b) => new Date(a.time).getTime() - new Date(b.time).getTime());
                 break;
-            case "latest": // Mới nhất (xa nhất -> gần nhất, theo ngày diễn ra)
+            case "latest":
                 processedEvents.sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime());
                 break;
             case "a-z":
@@ -94,11 +83,10 @@ export default function EventsPage() {
                 break;
         }
 
-        // Set state cuối cùng để render
         setEvents(processedEvents);
-        setCurrentPage(1); // Reset trang về 1 khi sort
+        setCurrentPage(1);
 
-    }, [allFetchedEvents, sortOption]); // Chạy lại khi data gốc hoặc sort thay đổi
+    }, [allFetchedEvents, sortOption]);
 
     // Hàm được gọi bởi FilterSidebar
     const handleFilterChange = (filters: EventFilters) => {
@@ -116,21 +104,17 @@ export default function EventsPage() {
         router.replace(`/events?${params.toString()}`);
     };
 
-    // Xử lý Sắp xếp (CHỈ CẦN SET STATE)
     const handleSortChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
         const value = e.target.value;
-        // Chỉ cần set state, [Effect 2] sẽ tự động chạy
         setSortOption(value);
     };
 
-    // Logic Pagination (dùng state 'events' đã xử lý)
     const totalPages = Math.ceil(events.length / eventsPerPage);
     const currentEvents = events.slice(
         (currentPage - 1) * eventsPerPage,
         currentPage * eventsPerPage
     );
 
-    // Animation variants
     const containerVariants = {
         hidden: { opacity: 0 },
         visible: {

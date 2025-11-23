@@ -123,8 +123,8 @@ export default function Profile() {
                 Hồ sơ của tôi
             </Typography>
 
-            <form onSubmit={handleSubmit} className="p-6 py-8 rounded-xl shadow-md space-y-6">
-                <Grid container spacing={4}>
+            <form onSubmit={handleSubmit} className="pt-2 space-y-6">
+                <Grid container spacing={3}>
                     <Grid size={{ xs: 12, md: 4 }}>
                         <TextField
                             label="Họ và tên"

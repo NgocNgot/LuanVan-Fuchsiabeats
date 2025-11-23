@@ -9,8 +9,9 @@ import {
     ListItemText, Collapse, Typography, Button, IconButton, Tooltip
 } from '@mui/material';
 import {
-    Dashboard as DashboardIcon,
+    BarChart as BarChartIcon,
     Category as CategoryIcon,
+    MicExternalOn as MicExternalOnIcon,
     Inventory2 as Inventory2Icon,
     ConfirmationNumber as ConfirmationNumberIcon,
     Group as GroupIcon,
@@ -22,22 +23,34 @@ import {
     Menu as MenuIcon,
     ChevronLeft as ChevronLeftIcon,
     LibraryMusic as LibraryMusicIcon,
-    HotelClass as HotelClassIcon
+    Celebration as CelebrationIcon,
+    HotelClass as HotelClassIcon,
+    Extension as ExtensionIcon,
+    SpaceDashboard as SpaceDashboardIcon,
+    EventSeat as EventSeatIcon,
+    Receipt as ReceiptIcon,
+    LocalActivity as LocalActivityIcon,
 } from '@mui/icons-material';
 
 const sidebarItems = [
-    { text: 'Dashboard', href: '/admin', icon: <DashboardIcon /> },
+    { text: 'Dashboard', href: '/admin', icon: <BarChartIcon /> },
     {
         text: 'Catalog', icon: <CategoryIcon />, children: [
-            { text: 'Products', href: '/admin/products', icon: <Inventory2Icon /> },
+            { text: 'Products', href: '/admin/products', icon: <LibraryMusicIcon /> },
             { text: 'Categories', href: '/admin/categories', icon: <CategoryIcon /> },
-            { text: 'Artists', href: '/admin/artists', icon: <LibraryMusicIcon /> },
-            { text: 'Events', href: '/admin/events', icon: <HotelClassIcon /> },
+            { text: 'Artists', href: '/admin/artists', icon: <MicExternalOnIcon /> },
+            { text: 'Events', href: '/admin/events', icon: <CelebrationIcon /> },
+            { text: 'Stages', href: '/admin/stages', icon: <ExtensionIcon /> },
+            { text: 'Zones', href: '/admin/zones', icon: <SpaceDashboardIcon /> },
+            { text: 'Seats', href: '/admin/seats', icon: <EventSeatIcon /> },
+            { text: 'Event Seats', href: '/admin/event-seats', icon: <HotelClassIcon /> },
             { text: 'Vouchers', href: '/admin/vouchers', icon: <ConfirmationNumberIcon /> },
         ]
     },
     { text: 'Customers', href: '/admin/customers', icon: <GroupIcon /> },
     { text: 'Orders', href: '/admin/orders', icon: <ReceiptLongIcon /> },
+    { text: 'Tickets', href: '/admin/tickets', icon: <LocalActivityIcon /> },
+    { text: 'Bookings', href: '/admin/bookings', icon: <ReceiptIcon /> },
     { text: 'Our Staff', href: '/admin/staff', icon: <AdminPanelSettingsIcon /> },
     { text: 'Headers', href: '/admin/headers', icon: <SettingsIcon /> },
 ];
