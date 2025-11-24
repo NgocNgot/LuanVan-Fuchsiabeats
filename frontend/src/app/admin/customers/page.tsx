@@ -3,6 +3,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import { useRouter } from "next/navigation";
 import Cookies from "js-cookie";
 import {
     Box,
@@ -45,13 +46,14 @@ export default function CustomerManagementPage() {
     const [error, setError] = useState<string | null>(null);
 
     // Permission state
+    const router = useRouter();
     const token = Cookies.get("token");
     // UI states
     const [snackbar, setSnackbar] = useState<{ open: boolean, message: string, severity: 'success' | 'error' }>({ open: false, message: '', severity: 'success' });
     const [searchText, setSearchText] = useState("");
 
     // Modal states
-    const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
+    //const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
     const [viewingCustomer, setViewingCustomer] = useState<Customer | null>(null);
     const [isAddressModalOpen, setIsAddressModalOpen] = useState(false);
     const [customerAddresses, setCustomerAddresses] = useState<Address[]>([]);
@@ -84,14 +86,9 @@ export default function CustomerManagementPage() {
         loadInitialData();
     }, [token]);
 
-    // View Order not config finnal
     const handleViewOrderClick = (customer: Customer) => {
-        setViewingCustomer(customer);
-        setIsDetailModalOpen(true);
-    };
-    const handleCloseOrderModal = () => {
-        setIsDetailModalOpen(false);
-        setViewingCustomer(null);
+        const customerName = customer.user?.name || "";
+        router.push(`/admin/orders?search=${encodeURIComponent(customerName)}`);
     };
     // View address
     const handleViewAddressClick = async (customer: Customer) => {
@@ -143,6 +140,14 @@ export default function CustomerManagementPage() {
         return customers.filter((customer) => {
             const user = customer.user;
             if (!user) return false;
+            // const roleName = (typeof user.role === 'object' && user.role !== null)
+            //     ? (user.role as any).name
+            //     : user.role;
+
+            // // Nếu role tồn tại và KHÔNG phải là Customer/CUSTOMER thì return false (bỏ qua)
+            // if (roleName && roleName.toString().toUpperCase() !== 'CUSTOMER') {
+            //     return false;
+            // }
 
             if (statusFilter !== "all") {
                 const userIsActive = user.isActive || false;
@@ -423,40 +428,6 @@ export default function CustomerManagementPage() {
                 </DialogContent>
                 <DialogActions>
                     <Button onClick={handleCloseAddressModal}>Đóng</Button>
-                </DialogActions>
-            </Dialog>
-
-            {/* View Order Modal */}
-            <Dialog open={isDetailModalOpen} onClose={handleCloseOrderModal} fullWidth maxWidth="sm">
-                <DialogTitle>Chi tiết khách hàng: {userDetails?.name}</DialogTitle>
-                <DialogContent>
-                    {userDetails ? (
-                        <List>
-                            <ListItem>
-                                <ListItemText primary="Email" secondary={userDetails.email} />
-                            </ListItem>
-                            <ListItem>
-                                <ListItemText primary="Số điện thoại" secondary={userDetails.phone || "Chưa cập nhật"} />
-                            </ListItem>
-                            <ListItem>
-                                <ListItemText primary="Giới tính" secondary={userDetails.gender || "Chưa cập nhật"} />
-                            </ListItem>
-                            <ListItem>
-                                <ListItemText primary="Ngày sinh" secondary={userDetails.birthdate ? new Date(userDetails.birthdate).toLocaleDateString("vi-VN") : "Chưa cập nhật"} />
-                            </ListItem>
-                            <ListItem>
-                                <ListItemText primary="Nguồn tài khoản" secondary={userDetails.provider === 'google' ? "Google" : "Local"} />
-                            </ListItem>
-                            <ListItem>
-                                <ListItemText primary="Trạng thái" secondary={userDetails.isActive ? "Đang hoạt động" : "Bị vô hiệu hóa"} />
-                            </ListItem>
-                        </List>
-                    ) : (
-                        <Typography sx={{ mt: 2 }}>Không có thông tin chi tiết.</Typography>
-                    )}
-                </DialogContent>
-                <DialogActions>
-                    <Button onClick={handleCloseOrderModal}>Đóng</Button>
                 </DialogActions>
             </Dialog>
 

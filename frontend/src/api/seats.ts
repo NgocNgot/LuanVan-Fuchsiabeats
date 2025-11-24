@@ -40,16 +40,6 @@ export const createSeatsBulk = async (data: any, token?: string) => {
     body: JSON.stringify(data),
   });
 };
-// export const createSeatsBulk = async (data: any, token?: string) => {
-//   return apiFetch("/api/seats/bulk", {
-//     method: "POST",
-//     headers: {
-//       "Content-Type": "application/json",
-//       Authorization: `Bearer ${token}`,
-//     },
-//     body: JSON.stringify(data),
-//   });
-// };
 
 export const updateSeat = async (id: string, data: any, token?: string) => {
   return apiFetch<{ data: Seat }>(`/api/seats/${id}`, {

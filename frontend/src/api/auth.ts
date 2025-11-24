@@ -1,8 +1,6 @@
-// api/auth.ts
 import axios from "axios";
 
 import { RegisterPayload, User, Role } from "../types/User";
-
 import { getCustomerIdFromToken } from "./customers";
 import { syncLocalCart } from "./carts";
 
@@ -62,15 +60,6 @@ export const login = async (data: any) => {
     console.error("Lỗi đăng nhập:", error);
     throw error;
   }
-};
-
-// login Google (redirect flow)
-export const loginWithGoogle = () => {
-  window.location.href = `${API_URL}/google`; // chuyển hướng đến backend
-};
-export const googleLoginWithToken = async (tokenId: string) => {
-  const res = await axios.post(`${API_URL}/google-login`, { tokenId });
-  return res.data;
 };
 
 export const updateUserProfile = async (token: string, data: any) => {

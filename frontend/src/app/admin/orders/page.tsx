@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useReactToPrint } from "react-to-print";
+import { useSearchParams } from "next/navigation";
 import Cookies from "js-cookie";
 import {
     Box,
@@ -51,6 +52,7 @@ export default function OrderManagementPage() {
     const [error, setError] = useState<string | null>(null);
 
     // Permission state
+    const searchParams = useSearchParams();
     const token = Cookies.get("token");
     const [userPermissions, setUserPermissions] = useState<string[]>([]);
 
@@ -67,6 +69,12 @@ export default function OrderManagementPage() {
     const [isPrinting, setIsPrinting] = useState(false);
     const modalPrintRef = useRef<OrderDetailModalHandle | null>(null);
 
+    useEffect(() => {
+        const searchParam = searchParams.get("search");
+        if (searchParam) {
+            setSearchText(searchParam);
+        }
+    }, [searchParams]);
     // Fetch initial data
     const loadInitialData = async () => {
         if (!token) {
@@ -125,7 +133,6 @@ export default function OrderManagementPage() {
             return;
         }
 
-        // Cập nhật UI ngay lập tức (Optimistic Update)
         setOrders(prev =>
             prev.map(order =>
                 order._id === orderId ? { ...order, status: newStatus } : order
@@ -136,7 +143,6 @@ export default function OrderManagementPage() {
             // Gọi API
             await updateOrderStatusAPI(orderId, newStatus, token);
             setSnackbar({ open: true, message: "Cập nhật trạng thái thành công!", severity: 'success' });
-            // Tải lại toàn bộ dữ liệu để đảm bảo statusHistory được đồng bộ (hoặc có thể chỉ cập nhật row)
             loadInitialData();
         } catch (err) {
             console.error(err);
@@ -228,7 +234,7 @@ export default function OrderManagementPage() {
             align: 'center',
             renderCell: (params: GridRenderCellParams) => (
                 <Typography variant="body2" fontWeight="bold">
-                    {params.value.toLocaleString("vi-VN")} VND
+                    {params.value.toLocaleString("vi-VN")} đ
                 </Typography>
             ),
         },

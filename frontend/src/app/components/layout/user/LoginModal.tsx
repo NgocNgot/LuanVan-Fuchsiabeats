@@ -7,13 +7,15 @@ import {
     Button,
     IconButton,
     InputAdornment,
-    TextField
+    TextField, Box
 } from "@mui/material";
 import Visibility from "@mui/icons-material/Visibility";
 import VisibilityOff from "@mui/icons-material/VisibilityOff";
+import { motion } from "framer-motion";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { login, googleLoginWithToken } from "@/api/auth";
+import Image from "next/image";
+import { login } from "@/api/auth";
 import Cookies from "js-cookie";
 
 interface LoginModalProps {
@@ -30,58 +32,6 @@ export default function LoginModal({ open, onClose, onOpenRegister }: LoginModal
     const [isLoading, setIsLoading] = useState(false);
     const { login } = useAuth();
 
-    const [passwordError, setPasswordError] = useState("");
-
-    const [googleReady, setGoogleReady] = useState(false);
-    useEffect(() => {
-        // nếu đã có script, init luôn
-        const initGoogle = () => {
-            const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
-            if (!clientId || !(window as any).google) return;
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            (window as any).google.accounts.id.initialize({
-                client_id: clientId,
-                callback: handleCredentialResponse,
-            });
-            setGoogleReady(true);
-        };
-
-        if ((window as any).google) {
-            initGoogle();
-            return;
-        }
-
-        const script = document.createElement("script");
-        script.src = "https://accounts.google.com/gsi/client";
-        script.async = true;
-        script.defer = true;
-        script.onload = () => initGoogle();
-        document.head.appendChild(script);
-
-        return () => {
-        };
-    }, []);
-
-    // callback Google trả về credential (ID token)
-    const handleCredentialResponse = async (response: any) => {
-        try {
-            const tokenId = response?.credential;
-            if (!tokenId) throw new Error("Google credential missing");
-            const res = await googleLoginWithToken(tokenId);
-            if (res?.token) localStorage.setItem("token", res.token);
-            onClose();
-        } catch (err: any) {
-            console.error("Google login error:", err?.response?.data || err.message);
-        }
-    };
-
-    const handleGoogleButton = () => {
-        if (!(window as any).google) {
-            alert("Google script chưa nạp xong, thử lại sau.");
-            return;
-        }
-        (window as any).google.accounts.id.prompt();
-    };
     const handleLogin = async () => {
         setIsLoading(true);
         setError("");
@@ -110,18 +60,15 @@ export default function LoginModal({ open, onClose, onOpenRegister }: LoginModal
         <Dialog
             open={open}
             onClose={onClose}
-            maxWidth="xs"
+            maxWidth="md"
             fullWidth
             PaperProps={{
                 sx: {
                     borderRadius: "16px",
                     backgroundColor: "white",
+                    overflow: "hidden",
                     width: "100%",
-                    maxWidth: {
-                        xs: "90%",
-                        sm: 400,
-                        md: 480,
-                    },
+                    maxWidth: { xs: "95%", md: 800 },
                     mx: "auto",
                 },
             }}
@@ -129,120 +76,134 @@ export default function LoginModal({ open, onClose, onOpenRegister }: LoginModal
                 className: "bg-black/30 backdrop-blur-sm",
             }}
         >
-            <div className="relative">
-                {/* Title */}
-                <h2 className="text-center font-rowdies pt-8 text-3xl text-gray-800">
-                    Đăng nhập
-                </h2>
+            <motion.div
+                initial={{ opacity: 0, y: 30, scale: 0.95 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 30, scale: 0.95 }}
+                transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }} // Hiệu ứng easeOutCubic mượt mà
+                className="flex flex-col md:flex-row min-h-[300px] md:h-[420px]" // Chiều cao cố định để ảnh đẹp hơn trên desktop
+            >
+                <Box sx={{ display: { xs: 'none', md: 'block' }, width: { md: '40%' }, position: 'relative' }}>
+                    <Image
+                        src="https://pub-394a1c2da0f349e4b438d23154bd1c47.r2.dev/login-register-form.png"
+                        alt="Login Visual"
+                        fill
+                        sizes="(max-width: 768px) 0vw, 50vw"
+                        className="object-cover"
+                        priority
+                    />
+                </Box>
+                <div className="flex-1 flex flex-col justify-center relative bg-white">
+                    {/* Title */}
+                    <h2 className="text-center font-rowdies pt-8 text-3xl text-gray-800">
+                        Đăng nhập
+                    </h2>
 
-                <DialogContent>
-                    <div className="flex flex-col px-4">
-                        {/* Email */}
-                        <div className="pb-4">
-                            <FormLabel>Email</FormLabel>
-                            <TextField
-                                placeholder="Nhập email"
-                                type="text"
-                                fullWidth
-                                size="small"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                InputProps={{
-                                    sx: { borderRadius: "8px" },
-                                    endAdornment: (
-                                        <InputAdornment position="end">
-                                            @gmail.com
-                                        </InputAdornment>
-                                    ),
-                                }}
-                                FormHelperTextProps={{
-                                    sx: { minHeight: "20px", marginLeft: 0 },
-                                }}
-                                sx={{
-                                    "& .MuiOutlinedInput-root": {
-                                        "&.Mui-focused fieldset": {
-                                            borderColor: "#c26c85",
+                    <DialogContent>
+                        <div className="flex flex-col pt-4">
+                            {/* Email */}
+                            <div className="pb-4">
+                                <FormLabel>Email</FormLabel>
+                                <TextField
+                                    placeholder="Nhập email"
+                                    type="text"
+                                    fullWidth
+                                    size="small"
+                                    value={email}
+                                    onChange={(e) => setEmail(e.target.value)}
+                                    InputProps={{
+                                        sx: { borderRadius: "8px" },
+                                        endAdornment: (
+                                            <InputAdornment position="end">
+                                                @gmail.com
+                                            </InputAdornment>
+                                        ),
+                                    }}
+                                    FormHelperTextProps={{
+                                        sx: { minHeight: "20px", marginLeft: 0 },
+                                    }}
+                                    sx={{
+                                        "& .MuiOutlinedInput-root": {
+                                            "&.Mui-focused fieldset": {
+                                                borderColor: "#c26c85",
+                                            },
                                         },
-                                    },
-                                    "& .MuiInputLabel-root.Mui-focused": {
-                                        color: "#c26c85",
-                                    },
-                                }}
-                            />
-                        </div>
-
-                        {/* Password */}
-                        <div className="pb-4">
-                            <FormLabel>Mật khẩu</FormLabel>
-                            <TextField
-                                placeholder="Nhập mật khẩu"
-                                type={showPassword ? "text" : "password"}
-                                fullWidth
-                                size="small"
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                                InputProps={{
-                                    sx: { borderRadius: "8px" },
-                                    endAdornment: (
-                                        <InputAdornment position="end">
-                                            <IconButton
-                                                onClick={() => setShowPassword(!showPassword)}
-                                                edge="end"
-                                            >
-                                                {showPassword ? <VisibilityOff /> : <Visibility />}
-                                            </IconButton>
-                                        </InputAdornment>
-                                    ),
-                                }}
-                                sx={{
-                                    "& .MuiOutlinedInput-root": {
-                                        "&.Mui-focused fieldset": {
-                                            borderColor: "#c26c85",
+                                        "& .MuiInputLabel-root.Mui-focused": {
+                                            color: "#c26c85",
                                         },
-                                    },
-                                    "& .MuiInputLabel-root.Mui-focused": {
-                                        color: "#c26c85",
-                                    },
-                                }}
-                            />
-
-                            <div className="flex justify-between items-center text-sm min-h-[20px] px-1 mt-1.5">
-                                <span className="text-pink">{errorMesage}</span>
-
+                                    }}
+                                />
                             </div>
-                        </div>
+
+                            {/* Password */}
+                            <div className="pb-6">
+                                <FormLabel>Mật khẩu</FormLabel>
+                                <TextField
+                                    placeholder="Nhập mật khẩu"
+                                    type={showPassword ? "text" : "password"}
+                                    fullWidth
+                                    size="small"
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
+                                    InputProps={{
+                                        sx: { borderRadius: "8px" },
+                                        endAdornment: (
+                                            <InputAdornment position="end">
+                                                <IconButton
+                                                    onClick={() => setShowPassword(!showPassword)}
+                                                    edge="end"
+                                                >
+                                                    {showPassword ? <VisibilityOff /> : <Visibility />}
+                                                </IconButton>
+                                            </InputAdornment>
+                                        ),
+                                    }}
+                                    sx={{
+                                        "& .MuiOutlinedInput-root": {
+                                            "&.Mui-focused fieldset": {
+                                                borderColor: "#c26c85",
+                                            },
+                                        },
+                                        "& .MuiInputLabel-root.Mui-focused": {
+                                            color: "#c26c85",
+                                        },
+                                    }}
+                                />
+                                <span className="justify-between text-pink text-sm mt-1">{errorMesage}</span>
+                            </div>
 
 
-                        {/* Button Đăng nhập */}
-                        <Button variant="contained"
-                            fullWidth
-                            sx={{
-                                py: 1,
-                                borderRadius: "8px",
-                                backgroundColor: "#c26c85",
-                                "&:hover": {
-                                    backgroundColor: "#fb7185"
-                                },
-                            }}
-                            onClick={handleLogin}
-                        >
-                            ĐĂNG NHẬP
-                        </Button>
-
-                        <span className="text-gray-800 text-sm text-center pt-4">
-                            Bạn chưa có tài khoản?
-                            <span
-                                onClick={() => {
-                                    onClose();
-                                    onOpenRegister();
+                            {/* Button Đăng nhập */}
+                            <Button variant="contained"
+                                fullWidth
+                                sx={{
+                                    py: 1,
+                                    borderRadius: "8px",
+                                    backgroundColor: "#c26c85",
+                                    "&:hover": {
+                                        backgroundColor: "#fb7185"
+                                    },
                                 }}
-                                className="ml-1 text-dark-pink font-semibold text-sm hover:text-rose-400">
-                                Đăng ký
+                                onClick={handleLogin}
+                            >
+                                ĐĂNG NHẬP
+                            </Button>
+
+                            <span className="text-gray-800 text-sm text-center pt-6">
+                                Bạn chưa có tài khoản?
+                                <span
+                                    onClick={() => {
+                                        onClose();
+                                        onOpenRegister();
+                                    }}
+                                    className="ml-1 text-dark-pink font-semibold text-sm hover:text-rose-400">
+                                    Đăng ký
+                                </span>
                             </span>
-                        </span>
-                    </div>
-                </DialogContent>
-            </div>
+                        </div>
+                    </DialogContent>
+                </div>
+            </motion.div>
         </Dialog>
     );
 }

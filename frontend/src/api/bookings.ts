@@ -1,6 +1,7 @@
 import axios from "axios";
 import Cookies from "js-cookie";
 import { Booking } from "@/types/Booking";
+import { apiFetch, apiMutate } from "../../utils/api";
 
 const API_URL = "http://localhost:8000/api/bookings";
 
@@ -75,5 +76,23 @@ export const getBookingsByCustomerAPI = async (
       error.response?.data || error.message
     );
     throw error.response?.data || error;
+  }
+};
+
+export const getAllBookingsAPI = async (token: string): Promise<Booking[]> => {
+  try {
+    const res = await apiFetch<{ data: Booking[] }>(`/api/bookings/`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      cache: "no-store",
+    });
+    return res.data;
+  } catch (error: any) {
+    console.error(
+      "Lỗi khi lấy tất cả đơn đặt vé:",
+      error.response?.data || error.message
+    );
+    throw error;
   }
 };

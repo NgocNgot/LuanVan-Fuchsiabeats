@@ -87,7 +87,7 @@ const SeatController = {
                     return {
                         ...seat,
                         seatNumber: seat.seatNumber || seatName,
-                        stage: stageId, // Chỉ gán Stage
+                        stage: stageId,
                     };
                 });
             } else {
@@ -99,25 +99,25 @@ const SeatController = {
             }
             const createdSeats = await Seat.insertMany(seatsToCreate);
 
-            // Tìm tất cả các Event đang sử dụng Stage này
-            const relatedEvents = await Event.find({ stage: stageId });
-            if (relatedEvents.length > 0) {
-                const eventSeatsPayload = [];
-                relatedEvents.forEach(event => {
-                    createdSeats.forEach(seat => {
-                        eventSeatsPayload.push({
-                            event: event._id,
-                            seat: seat._id,
-                            isBooked: false
-                        });
-                    });
-                });
+            // // Tìm tất cả các Event đang sử dụng Stage này
+            // const relatedEvents = await Event.find({ stage: stageId });
+            // if (relatedEvents.length > 0) {
+            //     const eventSeatsPayload = [];
+            //     relatedEvents.forEach(event => {
+            //         createdSeats.forEach(seat => {
+            //             eventSeatsPayload.push({
+            //                 event: event._id,
+            //                 seat: seat._id,
+            //                 isBooked: false
+            //             });
+            //         });
+            //     });
 
-                if (eventSeatsPayload.length > 0) {
-                    await EventSeat.insertMany(eventSeatsPayload);
-                    console.log(`Đã tự động tạo ${eventSeatsPayload.length} EventSeat cho ${relatedEvents.length} sự kiện.`);
-                }
-            }
+            //     if (eventSeatsPayload.length > 0) {
+            //         await EventSeat.insertMany(eventSeatsPayload);
+            //         console.log(`Đã tự động tạo ${eventSeatsPayload.length} EventSeat cho ${relatedEvents.length} sự kiện.`);
+            //     }
+            // }
 
             res.status(201).json({ success: true, message: `Đã tạo thành công ${createdSeats.length} ghế`, data: createdSeats });
         } catch (err) {
@@ -281,7 +281,7 @@ const SeatController = {
                 { $pull: { seats: seatId } }
             );
 
-            await EventSeat.deleteMany({ seat: seatId });
+            //await EventSeat.deleteMany({ seat: seatId });
 
             res.json({ success: true, message: "Seat deleted" });
         } catch (err) {

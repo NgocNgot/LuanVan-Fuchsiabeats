@@ -4,11 +4,14 @@ import Cookies from "js-cookie";
 import { Box, Typography, Button, IconButton, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Snackbar, Alert, FormControl, InputLabel, Select, MenuItem, Grid } from "@mui/material";
 import { DataGrid, GridColDef } from "@mui/x-data-grid";
 import { AddCircleOutline, Edit, Delete } from "@mui/icons-material";
+
 import { fetchZonesByStageId, createZone, updateZone, deleteZone } from "@/api/zones";
 import { fetchStages } from "@/api/stages";
+import { fetchEvents } from "@/api/events";
 import ZoneFormModal from "./ZoneFormModal";
 import { Zone } from "@/types/Zone";
 import { Stage } from "@/types/Stage";
+import { Event } from "@/types/Event";
 
 const formatPrice = (price: number) => {
     return new Intl.NumberFormat("vi-VN", {
@@ -20,21 +23,34 @@ const formatPrice = (price: number) => {
 export default function ZoneManagementPage() {
     const [zones, setZones] = useState<Zone[]>([]);
     const [stages, setStages] = useState<Stage[]>([]);
+    const [events, setEvents] = useState<Event[]>([]);
     const [selectedStageId, setSelectedStageId] = useState<string>("");
+    const [selectedEventId, setSelectedEventId] = useState<string>("");
+
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingZone, setEditingZone] = useState<Zone | null>(null);
     const [deleteId, setDeleteId] = useState<string | null>(null);
     const [snackbar, setSnackbar] = useState({ open: false, message: "", severity: "success" as "success" | "error" });
     const token = Cookies.get("token");
 
-    // Load stages first
     useEffect(() => {
-        fetchStages().then(data => {
-            setStages(data);
-            if (data.length > 0) setSelectedStageId(data[0]._id);
-        });
-    }, []);
+        const initData = async () => {
+            try {
+                const [stagesData, eventsData] = await Promise.all([
+                    fetchStages(),
+                    fetchEvents()
+                ]);
+                setStages(stagesData);
+                setEvents(eventsData);
 
+                // Mặc định chọn stage đầu tiên nếu có
+                if (stagesData.length > 0) setSelectedStageId(stagesData[0]._id);
+            } catch (err) {
+                console.error("Lỗi tải dữ liệu ban đầu:", err);
+            }
+        };
+        initData();
+    }, []);
     // Load zones when stage changes
     const loadZones = async () => {
         if (!selectedStageId) return;
@@ -47,7 +63,45 @@ export default function ZoneManagementPage() {
     };
 
     useEffect(() => { loadZones(); }, [selectedStageId]);
+    const filteredEvents = selectedStageId
+        ? events.filter(e => {
+            if (!e.stage) return false; // Nếu Event không có Stage thì bỏ qua
+            // Kiểm tra an toàn: e.stage tồn tại VÀ là object
+            const sId = (typeof e.stage === 'object' && e.stage !== null) ? e.stage._id : e.stage;
+            return sId === selectedStageId;
+        })
+        : events;
+    const handleEventFilterChange = (eventId: string) => {
+        setSelectedEventId(eventId);
+        if (!eventId) return;
 
+        const selectedEvent = events.find(e => e._id === eventId);
+        // Thêm check selectedEvent.stage khác null
+        if (selectedEvent && selectedEvent.stage) {
+            const stageId = (typeof selectedEvent.stage === 'object' && selectedEvent.stage !== null)
+                ? selectedEvent.stage._id
+                : selectedEvent.stage;
+            setSelectedStageId(stageId);
+        }
+    };
+    const handleStageFilterChange = (stageId: string) => {
+        setSelectedStageId(stageId);
+
+        if (selectedEventId) {
+            const selectedEvent = events.find(e => e._id === selectedEventId);
+            // Thêm check an toàn
+            let currentEventStageId = "";
+            if (selectedEvent && selectedEvent.stage) {
+                currentEventStageId = (typeof selectedEvent.stage === 'object' && selectedEvent.stage !== null)
+                    ? selectedEvent.stage._id
+                    : selectedEvent.stage;
+            }
+
+            if (currentEventStageId !== stageId) {
+                setSelectedEventId("");
+            }
+        }
+    };
     const handleSave = async (data: Partial<Zone>) => {
         try {
             if (editingZone) {
@@ -79,12 +133,30 @@ export default function ZoneManagementPage() {
     };
 
     const columns: GridColDef[] = [
-        { field: "name", headerName: "Tên Khu Vực", flex: 1 },
-        { field: "type", headerName: "Loại", width: 120 },
-        { field: "price", headerName: "Giá", width: 120, renderCell: (p) => formatPrice(p.value) },
-        { field: "color", headerName: "Màu", width: 100, renderCell: (p) => <Box sx={{ width: 20, height: 20, bgcolor: p.value, border: '1px solid #ccc' }} /> },
         {
-            field: "actions", headerName: "Hành động", width: 120, renderCell: (params) => (
+            field: "color", headerName: "Màu", width: 80, renderCell: (p) => (
+                <Box sx={{
+                    width: "100%",
+                    height: "100%",
+                    display: "flex",
+                    alignItems: "center",
+                }}>
+                    <Box sx={{ width: 80, height: 20, bgcolor: p.value, borderRadius: '4px' }} />
+                </Box>
+            )
+        },
+        { field: "name", headerName: "Tên Khu Vực", flex: 1 },
+        {
+            field: "type", headerAlign: 'center',
+            align: 'center', headerName: "Loại", width: 120
+        },
+        {
+            field: "price", headerAlign: 'center',
+            align: 'center', headerName: "Giá", width: 122, renderCell: (p) => formatPrice(p.value)
+        },
+        { field: "benefits", headerName: "Benefits", width: 380 },
+        {
+            field: "actions", headerName: "Hành động", headerAlign: 'center', align: 'center', width: 130, sortable: false, renderCell: (params) => (
                 <>
                     <IconButton onClick={() => { setEditingZone(params.row); setIsModalOpen(true); }}><Edit /></IconButton>
                     <IconButton color="error" onClick={() => setDeleteId(params.row._id)}><Delete /></IconButton>
@@ -104,19 +176,57 @@ export default function ZoneManagementPage() {
                 </Box>
             </Box>
             <Grid container spacing={2} sx={{ mb: 2 }}>
-                <FormControl size="small" sx={{ minWidth: 200 }}>
-                    <InputLabel>Chọn Sân Khấu</InputLabel>
-                    <Select value={selectedStageId} label="Chọn Sân Khấu" onChange={(e) => setSelectedStageId(e.target.value)}>
-                        {stages.map(s => <MenuItem key={s._id} value={s._id}>{s.name}</MenuItem>)}
-                    </Select>
-                </FormControl>
+                <Grid size={{ xs: 12, md: 3, sm: 3 }}>
+                    <FormControl size="small" fullWidth>
+                        <InputLabel>Sân khấu</InputLabel>
+                        <Select
+                            value={selectedStageId}
+                            label="Sân khấu"
+                            onChange={(e) => handleStageFilterChange(e.target.value)}
+                        >
+                            {stages.map(s => <MenuItem key={s._id} value={s._id}>{s.name}</MenuItem>)}
+                        </Select>
+                    </FormControl>
+                </Grid>
+                <Grid size={{ xs: 12, md: 3, sm: 3 }}>
+                    <FormControl size="small" fullWidth>
+                        <InputLabel>Sự kiện</InputLabel>
+                        <Select
+                            value={selectedEventId}
+                            label="Sự kiện"
+                            onChange={(e) => handleEventFilterChange(e.target.value)}
+                            disabled={!selectedStageId}
+                        >
+                            <MenuItem value=""><em>Tất cả sự kiện</em></MenuItem>
+                            {filteredEvents.map(e => <MenuItem key={e._id} value={e._id}>{e.name}</MenuItem>)}
+                        </Select>
+                    </FormControl>
+                </Grid>
+
             </Grid>
 
             <Box sx={{ height: 386, width: "100%" }}>
-                <DataGrid rows={zones} columns={columns} getRowId={(row) => row._id} />
+                <DataGrid
+                    rows={zones}
+                    columns={columns}
+                    getRowId={(row) => row._id}
+                    initialState={{
+                        pagination: { paginationModel: { pageSize: 10 } },
+                    }}
+                    pageSizeOptions={[10, 20]}
+                />
             </Box>
 
-            <ZoneFormModal open={isModalOpen} onClose={() => setIsModalOpen(false)} onSave={handleSave} zoneToEdit={editingZone} stages={stages} />
+            <ZoneFormModal
+                open={isModalOpen}
+                onClose={() => setIsModalOpen(false)}
+                onSave={handleSave}
+                zoneToEdit={editingZone}
+                stages={stages}
+                events={events}
+                defaultStageId={selectedStageId}
+                defaultEventId={selectedEventId}
+            />
 
             <Dialog open={!!deleteId} onClose={() => setDeleteId(null)}>
                 <DialogTitle>Xác nhận xóa khu vực?</DialogTitle>

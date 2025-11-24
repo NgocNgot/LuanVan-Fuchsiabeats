@@ -12,7 +12,6 @@ import {
     BarChart as BarChartIcon,
     Category as CategoryIcon,
     MicExternalOn as MicExternalOnIcon,
-    Inventory2 as Inventory2Icon,
     ConfirmationNumber as ConfirmationNumberIcon,
     Group as GroupIcon,
     ReceiptLong as ReceiptLongIcon,
@@ -24,10 +23,8 @@ import {
     ChevronLeft as ChevronLeftIcon,
     LibraryMusic as LibraryMusicIcon,
     Celebration as CelebrationIcon,
-    HotelClass as HotelClassIcon,
     Extension as ExtensionIcon,
     SpaceDashboard as SpaceDashboardIcon,
-    EventSeat as EventSeatIcon,
     Receipt as ReceiptIcon,
     LocalActivity as LocalActivityIcon,
 } from '@mui/icons-material';
@@ -42,8 +39,6 @@ const sidebarItems = [
             { text: 'Events', href: '/admin/events', icon: <CelebrationIcon /> },
             { text: 'Stages', href: '/admin/stages', icon: <ExtensionIcon /> },
             { text: 'Zones', href: '/admin/zones', icon: <SpaceDashboardIcon /> },
-            { text: 'Seats', href: '/admin/seats', icon: <EventSeatIcon /> },
-            { text: 'Event Seats', href: '/admin/event-seats', icon: <HotelClassIcon /> },
             { text: 'Vouchers', href: '/admin/vouchers', icon: <ConfirmationNumberIcon /> },
         ]
     },

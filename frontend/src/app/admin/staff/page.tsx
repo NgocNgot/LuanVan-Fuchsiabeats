@@ -169,11 +169,10 @@ export default function StaffManagementPage() {
         } catch (err) {
             console.error(err);
             setSnackbar({ open: true, message: "Lỗi! Không thể cập nhật.", severity: 'error' });
-            loadInitialData(); // Rollback
+            loadInitialData();
         }
     };
 
-    // Mở modal
     const handleEditRoleClick = (user: User) => {
         if (typeof user.role === 'object' && user.role !== null) {
             setSelectedRole(user.role);
@@ -207,7 +206,6 @@ export default function StaffManagementPage() {
         try {
             const updatedRole = await updateRolePermissions(selectedRole._id, currentPermissions, token);
 
-            // Cập nhật state local
             setRoles(prevRoles => prevRoles.map(r => r._id === updatedRole._id ? updatedRole : r));
             setStaff(prevStaff => prevStaff.map(user =>
                 (typeof user.role === 'object' && user.role._id === updatedRole._id)
@@ -231,20 +229,16 @@ export default function StaffManagementPage() {
         return staff.filter((user) => {
             if (!user) return false;
 
-            // 1. Filter Trạng thái
             if (statusFilter !== "all") {
                 const userIsActive = user.isActive || false;
                 if (statusFilter === "active" && !userIsActive) return false;
                 if (statusFilter === "inactive" && userIsActive) return false;
             }
-
-            // 2. Filter Vai trò
             if (roleFilter !== "all") {
                 const userRoleId = (typeof user.role === 'object') ? user.role._id : user.role;
                 if (userRoleId !== roleFilter) return false;
             }
 
-            // 3. Filter Search
             const search = searchText.toLowerCase().trim();
             if (search) {
                 const nameMatch = user.name?.toLowerCase().includes(search);
@@ -257,7 +251,6 @@ export default function StaffManagementPage() {
         });
     }, [staff, searchText, statusFilter, roleFilter]);
 
-    // Columns
     const columns: GridColDef[] = [
         {
             field: "name",

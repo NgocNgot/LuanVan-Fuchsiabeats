@@ -165,6 +165,22 @@ const BookingController = {
             res.status(500).json({ success: false, message: error.message });
         }
     },
+    getAllBookings: async (req, res) => {
+        try {
+            const bookings = await Booking.find({})
+                .populate({
+                    path: "customer",
+                    populate: { path: "user", select: "name email" }
+                })
+                .populate("event", "name time")
+                .populate("payment", "status amount")
+                .sort({ createdAt: -1 });
+
+            res.json({ success: true, data: bookings });
+        } catch (error) {
+            res.status(500).json({ success: false, message: error.message });
+        }
+    },
 
 };
 

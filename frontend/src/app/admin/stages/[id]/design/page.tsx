@@ -331,7 +331,7 @@ export default function StageDesigner() {
     if (isLoading) return <Box sx={{ p: 5, textAlign: 'center' }}><CircularProgress /></Box>;
 
     return (
-        <Box sx={{ width: '100%', height: 'calc(100vh - 64px)', position: 'relative', overflow: 'hidden', bgcolor: "#111" }}>
+        <Box sx={{ width: '100%', height: 'calc(100vh - 48px)', position: 'relative', overflow: 'hidden', bgcolor: "#111" }}>
             <Canvas shadows camera={{ position: [0, 60, 60], fov: 45 }} style={{ width: '100%', height: '100%' }}>
                 <Environment preset="city" />
                 <OrbitControls makeDefault maxPolarAngle={Math.PI / 2} />
