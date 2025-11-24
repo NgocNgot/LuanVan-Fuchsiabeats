@@ -2,6 +2,28 @@ const Ticket = require("../models/TicketModel");
 const Booking = require("../models/BookingModel");
 
 const TicketController = {
+    getAllTickets: async (req, res) => {
+        try {
+            const tickets = await Ticket.find({})
+                .populate({
+                    path: "customer",
+                    populate: { path: "user", select: "name email" }
+                })
+                .populate("event", "name time stage")
+                .populate({
+                    path: "eventSeat",
+                    populate: {
+                        path: "seat",
+                        select: "seatNumber",
+                    }
+                })
+                .sort({ createdAt: -1 });
+
+            res.json({ success: true, data: tickets });
+        } catch (error) {
+            res.status(500).json({ success: false, message: error.message });
+        }
+    },
     // Lấy tất cả vé của một customer
     getTicketsByCustomer: async (req, res) => {
         try {

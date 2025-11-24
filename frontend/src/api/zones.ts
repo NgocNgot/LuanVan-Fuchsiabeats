@@ -54,7 +54,7 @@ export const createZone = async (data: Partial<Zone>, token?: string) => {
 
 export const updateZone = async (
   id: string,
-  data: Partial<Zone>,
+  data: Partial<Zone> & { eventId?: string },
   token?: string
 ) => {
   return apiFetch<{ data: Zone }>(`/api/zones/${id}`, {

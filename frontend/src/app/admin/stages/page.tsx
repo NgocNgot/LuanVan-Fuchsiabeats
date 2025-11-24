@@ -66,13 +66,6 @@ export default function StageManagementPage() {
         }
     };
 
-    // const handleDelete = async (id: string) => {
-    //     if (confirm("Xóa sân khấu sẽ xóa toàn bộ Zone và Ghế?")) {
-    //         await deleteStage(id, token);
-    //         loadStages();
-    //     }
-    // };
-
     const columns: GridColDef[] = [
         { field: "name", headerName: "Tên Sân Khấu", flex: 1 },
         { field: "modelUrl", headerName: "Model URL", width: 540 },
@@ -105,9 +98,6 @@ export default function StageManagementPage() {
             <Box sx={{ height: 386, width: "100%" }}>
                 <DataGrid rows={stages} columns={columns} getRowId={(row) => row._id} />
             </Box>
-
-            {/* <StageFormModal open={isModalOpen} onClose={() => setIsModalOpen(false)} onSave={handleSave} stageToEdit={editingStage} /> */}
-
             <StageFormModal
                 open={isModalOpen}
                 onClose={() => setIsModalOpen(false)}

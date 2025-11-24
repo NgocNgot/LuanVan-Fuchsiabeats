@@ -32,9 +32,10 @@ import {
     Edit,
     Delete,
     Visibility,
+    Map,
 } from "@mui/icons-material";
 import { fetchEvents, deleteEvent, createEvent, updateEvent } from "@/api/events";
-import EventFormModal from "./EventFormModal"; // TẠO FILE NÀY
+import EventFormModal from "./EventFormModal";
 import { fetchStages } from "@/api/stages";
 import { Event } from "@/types/Event";
 import { Stage } from "@/types/Stage";
@@ -238,7 +239,7 @@ export default function EventManagementPage() {
             field: "city",
             headerName: "Thành phố",
             sortable: false,
-            minWidth: 180,
+            minWidth: 160,
             headerAlign: 'center',
             align: 'center',
             renderCell: (params: GridRenderCellParams) => (
@@ -272,7 +273,7 @@ export default function EventManagementPage() {
         {
             field: "actions",
             headerName: "Hành Động",
-            minWidth: 140,
+            minWidth: 170,
             sortable: false,
             align: "center",
             headerAlign: "center",
@@ -282,6 +283,18 @@ export default function EventManagementPage() {
                         <IconButton component={Link} href={`/event/${params.row.slug}`} target="_blank">
                             <Visibility fontSize="small" />
                         </IconButton>
+                    </Tooltip>
+                    <Tooltip title="Stage & Zone">
+                        <span>
+                            <IconButton
+                                component={Link}
+                                href={`/admin/events/${params.row._id}/zones`}
+                                color="info"
+                                disabled={!params.row.stage} // Disable nếu Event chưa có Stage
+                            >
+                                <Map fontSize="small" />
+                            </IconButton>
+                        </span>
                     </Tooltip>
                     <Tooltip title="Chỉnh sửa">
                         <IconButton onClick={() => handleEditClick(params.row as Event)} disabled={!hasPermission}>

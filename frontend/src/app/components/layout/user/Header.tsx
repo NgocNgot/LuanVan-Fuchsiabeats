@@ -95,21 +95,14 @@ export default function Header() {
                                 {currentSlider.description}
                             </p>
                             <div className="flex gap-4 justify-center md:justify-start">
-                                <motion.button
-                                    className="px-8 py-3 rounded-full text-white bg-dark-pink font-semibold hover:bg-rose-300 transition-colors duration-300"
-                                    whileHover={{ scale: 1.05 }}
-                                    whileTap={{ scale: 0.95 }}
-                                >
-                                    Mua ngay
-                                </motion.button>
 
                                 <motion.button
-                                    className="px-8 py-3 rounded-full text-dark-pink border-2 border-dark-pink font-semibold hover:bg-rose-300 hover:border-rose-300 hover:text-white transition-colors duration-300"
+                                    className="px-9 py-3 rounded-full text-dark-pink border-2 border-dark-pink font-semibold hover:bg-rose-300 hover:border-rose-300 hover:text-white transition-colors duration-300"
                                     whileHover={{ scale: 1.05 }}
                                     whileTap={{ scale: 0.95 }}
                                     onClick={() => handleClick(currentSlider.slug)}
                                 >
-                                    Xem chi tiết
+                                    Khám phá ngay
                                 </motion.button>
 
                             </div>

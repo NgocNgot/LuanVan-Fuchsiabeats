@@ -3,9 +3,6 @@ import jwt from "jsonwebtoken";
 import User from "../models/UserModel.js";
 import Role from "../models/RoleModel.js";
 import Customer from "../models/CustomerModel.js";
-import { OAuth2Client } from "google-auth-library";
-
-const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 // Generate token
 const generateToken = (user) => {
@@ -87,55 +84,6 @@ export const login = async (req, res) => {
     }
 };
 
-// LOGIN GOOGLE
-export const googleLogin = async (req, res) => {
-    try {
-        const { tokenId } = req.body;
-
-        // verify token từ Google
-        const ticket = await client.verifyIdToken({
-            idToken: tokenId,
-            audience: process.env.GOOGLE_CLIENT_ID,
-        });
-
-        const { email, name, sub } = ticket.getPayload();
-
-        let user = await User.findOne({ email });
-
-        if (!user) {
-            // lấy role Customer
-            const role = await Role.findOne({ name: "CUS" });
-            if (!role) return res.status(400).json({ message: "Role CUS chưa có" });
-
-            // tạo user mới
-            user = new User({
-                name,
-                email,
-                provider: "google",
-                providerID: sub,
-                role: role._id,
-            });
-            await user.save();
-
-            // tạo customer
-            const customer = new Customer({ user: user._id });
-            await customer.save();
-        }
-
-        user.lastLogin = new Date();
-        await user.save();
-
-        const token = generateToken(user);
-
-        res.json({
-            message: "Đăng nhập Google thành công",
-            token,
-            user: { id: user._id, name: user.name, email: user.email, role: user.role },
-        });
-    } catch (err) {
-        res.status(500).json({ message: "Google login failed", error: err.message });
-    }
-};
 
 export const updateProfile = async (req, res) => {
     try {
@@ -235,61 +183,3 @@ export const getAllStaff = async (req, res) => {
         res.status(500).json({ message: "Lỗi server", error: err.message });
     }
 };
-
-// export const register = async (req, res) => {
-//     try {
-//         const { name, email, password, role } = req.body;
-
-//         // check tồn tại
-//         const existingUser = await User.findOne({ email });
-//         if (existingUser) {
-//             return res.status(400).json({ message: "Email đã tồn tại" });
-//         }
-
-//         // hash password
-//         const hashedPassword = await bcrypt.hash(password, 10);
-
-//         const newUser = new User({
-//             name,
-//             email,
-//             password: hashedPassword,
-//             role: role || "customer",
-//         });
-
-//         await newUser.save();
-//         res.status(201).json({ message: "Đăng ký thành công", userId: newUser._id });
-//     } catch (err) {
-//         res.status(500).json({ message: "Lỗi server", error: err.message });
-//     }
-// };
-
-// export const login = async (req, res) => {
-//     try {
-//         const { email, password } = req.body;
-
-//         // tìm user
-//         const user = await User.findOne({ email });
-//         if (!user) return res.status(400).json({ message: "Email không tồn tại" });
-
-//         // so sánh pass
-//         const isMatch = await bcrypt.compare(password, user.password);
-//         if (!isMatch) return res.status(400).json({ message: "Sai mật khẩu" });
-
-//         // tạo token
-//         const token = jwt.sign(
-//             { id: user._id, role: user.role },
-//             process.env.JWT_SECRET || "secret_key",
-//             { expiresIn: "7d" }
-//         );
-
-//         res.json({
-//             message: "Đăng nhập thành công",
-//             token,
-//             user: { id: user._id, name: user.name, email: user.email, role: user.role },
-//         });
-//     } catch (err) {
-//         res.status(500).json({ message: "Lỗi server", error: err.message });
-//     }
-// };
-
-

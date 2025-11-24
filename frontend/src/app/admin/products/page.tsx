@@ -340,7 +340,7 @@ export default function ProductManagementPage() {
 
                 <Grid size={2}>
                     <Autocomplete
-                        options={[{ id: "all", name: "Tất cả" }, ...artists]} // thêm option "Tất cả"
+                        options={[{ id: "all", name: "Tất cả" }, ...artists]}
                         getOptionLabel={(option) => option.name}
                         value={
                             artists.find((a) => a.id === filterArtist) ||
@@ -359,7 +359,6 @@ export default function ProductManagementPage() {
                             />
                         )}
                         clearOnEscape
-
                     />
                 </Grid>
 
