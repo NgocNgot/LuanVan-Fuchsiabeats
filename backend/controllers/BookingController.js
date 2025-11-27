@@ -172,7 +172,7 @@ const BookingController = {
                     path: "customer",
                     populate: { path: "user", select: "name email" }
                 })
-                .populate("event", "name time")
+                .populate("event", "name time image")
                 .populate("payment", "status amount")
                 .sort({ createdAt: -1 });
 

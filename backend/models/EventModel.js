@@ -14,10 +14,10 @@ const EventSchema = new mongoose.Schema(
         description: [String],
         eventType: {
             type: String,
-            enum: ["Concert", "Đêm nhạc", "Fanmeeting", "Fansite"],
+            enum: ["Concert", "Đêm nhạc", "Fanmeeting", "Fansite", "Kịch"],
             required: true
         },
-        time: { type: Date, required: true },
+        time: { type: Date },
         place: PlaceSchema,
         zones: [{
             type: mongoose.Schema.Types.ObjectId,

@@ -5,9 +5,6 @@ export async function apiFetch<T>(
   const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
   const res = await fetch(`${baseUrl}${endpoint}`, options);
 
-  // if (!res.ok) {
-  //   throw new Error(`Failed to fetch ${endpoint}: ${res.status}`);
-  // }
   if (!res.ok) {
     let errorMessage = `Failed to fetch ${endpoint}: ${res.status}`;
     try {

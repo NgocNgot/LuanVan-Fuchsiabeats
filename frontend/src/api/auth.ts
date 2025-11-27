@@ -72,10 +72,18 @@ export const updateUserProfile = async (token: string, data: any) => {
 };
 
 export const getAllStaff = async (token: string): Promise<User[]> => {
-  const res = await axios.get(`${API_URL}/staff`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  });
-  return res.data.data;
+  try {
+    const res = await axios.get(`${API_URL}/staff`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+    return res.data.data;
+  } catch (error: any) {
+    console.log(
+      "Lỗi khi lấy danh sách staff:",
+      error.response?.data || error.message
+    );
+    throw error;
+  }
 };

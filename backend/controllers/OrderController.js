@@ -6,6 +6,8 @@ const Address = require("../models/AddressModel");
 const Cart = require("../models/CartModel");
 const Voucher = require("../models/VoucherModel");
 const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY);
+const sendEmail = require("../config/sendEmail");
+const orderEmailTemplate = require("../config/orderEmailTemplate");
 
 const OrderController = {
     createOrder: async (req, res) => {
@@ -15,7 +17,7 @@ const OrderController = {
                 return res.status(400).json({ success: false, message: "Thiếu thông tin cần thiết để tạo đơn hàng." });
             }
 
-            const customer = await Customer.findById(customerId);
+            const customer = await Customer.findById(customerId).populate("user");
             if (!customer) {
                 return res.status(404).json({ success: false, message: "Không tìm thấy khách hàng." });
             }
@@ -41,6 +43,7 @@ const OrderController = {
             let totalAmount = 0;
             const shippingFee = 20000;
             const orderedItems = [];
+            const emailItems = [];
 
             for (const item of items) {
                 const productId = item.product?._id || item.product || item.productId || item.id;
@@ -61,6 +64,13 @@ const OrderController = {
                     quantity: item.quantity,
                     price: priceAtOrder,
                 });
+                emailItems.push({
+                    name: product.name,
+                    price: priceAtOrder,
+                    quantity: item.quantity,
+                    // Lấy ảnh đầu tiên hoặc ảnh mặc định nếu không có
+                    image: (product.images && product.images.length > 0) ? product.images[0] : "",
+                });
             }
 
             const subtotal = totalAmount;
@@ -74,9 +84,9 @@ const OrderController = {
                 shippingAddress: shippingAddressId,
                 subtotal,
                 shippingFee,
-                voucher: voucherId || null, // ✅ LƯU VOUCHER
-                discountAmount: finalDiscountAmount, // ✅ LƯU SỐ TIỀN GIẢM
-                totalAmount: finalTotalAmount, // ✅ LƯU TỔNG TIỀN MỚI
+                voucher: voucherId || null,
+                discountAmount: finalDiscountAmount,
+                totalAmount: finalTotalAmount,
                 status: orderStatus,
                 statusHistory: [{ status: orderStatus }],
             });
@@ -108,6 +118,30 @@ const OrderController = {
                 }
                 if (voucherId && finalDiscountAmount > 0) {
                     await Voucher.findByIdAndUpdate(voucherId, { $inc: { usedCount: 1 } });
+                }
+                try {
+                    if (customer.user && customer.user.email) {
+                        const htmlContent = orderEmailTemplate({
+                            customerName: customer.user.name,
+                            orderId: newOrder._id,
+                            address: address,
+                            items: emailItems,
+                            shippingFee: shippingFee,
+                            discountAmount: finalDiscountAmount,
+                            totalAmount: finalTotalAmount
+                        });
+
+                        await sendEmail({
+                            to: customer.user.email,
+                            subject: `Xác nhận đơn hàng #${String(newOrder._id).slice(-6).toUpperCase()} - Fuchsia Beats`,
+                            html: htmlContent
+                        });
+                        console.log(`Đã gửi email xác nhận cho đơn hàng ${newOrder._id}`);
+                    } else {
+                        console.warn("Không tìm thấy email của user để gửi thông báo.");
+                    }
+                } catch (emailError) {
+                    console.error("Lỗi gửi email xác nhận:", emailError.message);
                 }
             }
 
@@ -176,6 +210,10 @@ const OrderController = {
                     populate: { path: "user", select: "name email" }
                 })
                 .populate("payment", "status amount")
+                .populate({
+                    path: "items.product",
+                    select: "name images price"
+                })
                 .sort({ createdAt: -1 });
 
             res.json({ success: true, data: orders });

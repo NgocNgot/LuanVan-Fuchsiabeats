@@ -201,12 +201,19 @@ const EventFormModal: React.FC<EventFormModalProps> = ({
     };
 
     const handleSubmit = async () => {
+
+        if (!formData.time) {
+            alert("Vui lòng chọn thời gian diễn ra sự kiện!");
+            return;
+        }
         setIsSaving(true);
+        const timeISO = new Date(formData.time).toISOString();
+
         const dataToSave: Partial<Event> = {
             name: formData.name,
             slug: formData.slug || undefined,
             description: formData.description.split('\n').filter(line => line.trim() !== ""),
-            time: formData.time ? new Date(formData.time) : undefined,
+            time: timeISO as any,
             place: {
                 name: formData.placeName,
                 address: formData.placeAddress,
@@ -235,8 +242,6 @@ const EventFormModal: React.FC<EventFormModalProps> = ({
             </DialogTitle>
             <DialogContent>
                 <Grid container spacing={2} sx={{ pt: 2 }}>
-                    {/* Thông tin cơ bản */}
-
                     <Grid size={{ xs: 12, sm: 3 }}>
                         <TextField
                             name="name"
@@ -272,6 +277,7 @@ const EventFormModal: React.FC<EventFormModalProps> = ({
                                 <MenuItem value="Đêm nhạc">Đêm nhạc</MenuItem>
                                 <MenuItem value="Fanmeeting">Fan Meeting</MenuItem>
                                 <MenuItem value="Fansite">Fansite</MenuItem>
+                                <MenuItem value="Kịch">Kịch</MenuItem>
                             </Select>
                         </FormControl>
                     </Grid>
@@ -285,6 +291,7 @@ const EventFormModal: React.FC<EventFormModalProps> = ({
                             InputLabelProps={{ shrink: true }}
                             fullWidth
                             size="small"
+                            required
                         />
                     </Grid>
 

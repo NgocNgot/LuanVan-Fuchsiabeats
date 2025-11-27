@@ -1,9 +1,10 @@
 // File admin/stages/page.tsx
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import Cookies from "js-cookie";
-import { Box, Typography, Button, IconButton, Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions, Alert, Snackbar, Grid } from "@mui/material";
+import { Box, Typography, Button, IconButton, Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions, Alert, Snackbar, Tooltip, TextField, Grid } from "@mui/material";
 import { DataGrid, GridColDef } from "@mui/x-data-grid";
 import { AddCircleOutline, DesignServices, Edit, Delete } from "@mui/icons-material";
 import { fetchStages, createStage, updateStage, deleteStage } from "@/api/stages";
@@ -12,6 +13,7 @@ import { Stage } from "@/types/Stage";
 
 export default function StageManagementPage() {
     const [stages, setStages] = useState<Stage[]>([]);
+    const [searchText, setSearchText] = useState("");
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingStage, setEditingStage] = useState<Stage | null>(null);
     const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -30,6 +32,15 @@ export default function StageManagementPage() {
 
     useEffect(() => { loadStages(); }, []);
 
+    const filteredStages = useMemo(() => {
+        return stages.filter((stage) =>
+            stage.name.toLowerCase().includes(searchText.toLowerCase())
+        );
+    }, [stages, searchText]);
+    const handleEditClick = (stage: Stage) => {
+        setEditingStage(stage);
+        setIsModalOpen(true);
+    };
     const handleCreate = async (data: Partial<Stage>) => {
         const res = await createStage(data, token);
         router.push(`/admin/stages/${res.data._id}/design`);
@@ -67,15 +78,35 @@ export default function StageManagementPage() {
     };
 
     const columns: GridColDef[] = [
-        { field: "name", headerName: "Tên Sân Khấu", flex: 1 },
-        { field: "modelUrl", headerName: "Model URL", width: 540 },
+        { field: "name", headerName: "Tên Sân Khấu", flex: 1, minWidth: 120 },
+        {
+            field: "seatCount",
+            headerName: "Số ghế",
+            width: 120,
+            align: "center",
+            headerAlign: "center",
+            type: 'number',
+            valueGetter: (params, row) => row.seatCount || 0
+        },
+        { field: "modelUrl", headerName: "Model URL", flex: 1, minWidth: 450 },
         {
             field: "actions", headerName: "Hành động", width: 150, headerAlign: 'center',
             align: 'center',
             renderCell: (params) => (
                 <Box>
-                    <IconButton onClick={() => router.push(`/admin/stages/${params.row._id}/design`)}><DesignServices /></IconButton>
-                    <IconButton color="error" onClick={() => handleDelete(params.row._id)}><Delete /></IconButton>
+                    <Tooltip title="Xem chi tiết">
+                        <IconButton onClick={() => router.push(`/admin/stages/${params.row._id}/design`)} color="info"><DesignServices /></IconButton>
+                    </Tooltip>
+                    <Tooltip title="Chỉnh sửa">
+                        <IconButton
+                            onClick={() => handleEditClick(params.row as Stage)}
+                        >
+                            <Edit fontSize="small" />
+                        </IconButton>
+                    </Tooltip>
+                    <Tooltip title="Xóa">
+                        <IconButton color="error" onClick={() => setDeleteId(params.row._id)}><Delete /></IconButton>
+                    </Tooltip>
                 </Box>
             )
         }
@@ -95,14 +126,47 @@ export default function StageManagementPage() {
                     Thêm Sân Khấu
                 </Button>
             </Box>
+            <Grid container spacing={2} sx={{ mb: 2 }}>
+                <Grid size={5}>
+                    <TextField
+                        label="Tìm kiếm sân khấu..."
+                        variant="outlined"
+                        size="small"
+                        value={searchText}
+                        onChange={(e) => setSearchText(e.target.value)}
+                        fullWidth
+                    />
+                </Grid>
+
+            </Grid>
+
             <Box sx={{ height: 386, width: "100%" }}>
-                <DataGrid rows={stages} columns={columns} getRowId={(row) => row._id} />
+                <DataGrid rows={filteredStages}
+                    columns={columns}
+                    getRowId={(row) => row._id}
+                    initialState={{ pagination: { paginationModel: { pageSize: 10 } } }}
+                    pageSizeOptions={[10, 25, 50]}
+                    rowHeight={68}
+                    sx={{
+                        '& .MuiDataGrid-cell:focus-within, & .MuiDataGrid-cell:focus': {
+                            outline: 'none !important',
+                        },
+                        '& .MuiDataGrid-columnHeader:focus-within, & .MuiDataGrid-columnHeader:focus': {
+                            outline: 'none !important',
+                        },
+                        '& .MuiDataGrid-cell':
+                            { display: 'flex', alignItems: 'center' },
+                        '& .MuiDataGrid-cell:not(.MuiDataGrid-cell--textLeft)': {
+                            justifyContent: 'center',
+                        },
+                    }}
+                />
             </Box>
             <StageFormModal
                 open={isModalOpen}
                 onClose={() => setIsModalOpen(false)}
-                onSave={handleCreate}
-                stageToEdit={null}
+                onSave={handleSave}
+                stageToEdit={editingStage}
             />
 
             <Dialog open={!!deleteId} onClose={() => setDeleteId(null)}>

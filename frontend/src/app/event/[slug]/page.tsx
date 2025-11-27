@@ -1,4 +1,3 @@
-// @/app/event/[slug]/page.tsx
 "use client";
 
 import React, { useEffect, useState } from "react";
@@ -11,7 +10,6 @@ import { fetchEventSeatsByEventId } from "@/api/eventSeats";
 
 import { Event } from "@/types/Event";
 import { Zone } from "@/types/Zone";
-import { Seat } from "@/types/Seat";
 import { EventSeat } from "@/types/EventSeat";
 
 import { format } from "date-fns";
@@ -26,6 +24,7 @@ function EventTicket({ event }: { event: Event }) {
     const formattedDateTime = format(eventTime, "HH:mm - EEEE, 'ngày' dd/MM/yyyy", {
         locale: vi,
     });
+    const isEventPassed = new Date() > eventTime;
     const tornEdgeLeftStyle = {
         maskImage: 'radial-gradient(circle at 0 50%, transparent 7px, black 4.5px)',
         maskRepeat: 'repeat-y',
@@ -38,7 +37,9 @@ function EventTicket({ event }: { event: Event }) {
         maskSize: 'auto 24px',
     };
     const handleBuyNowClick = () => {
-        router.push(`/event/${event.slug}/stage`);
+        if (!isEventPassed) {
+            router.push(`/event/${event.slug}/stage`);
+        }
     };
 
     return (
@@ -65,12 +66,16 @@ function EventTicket({ event }: { event: Event }) {
                     </div>
                 </div>
                 <motion.button
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.9 }}
+                    whileHover={!isEventPassed ? { scale: 1.05 } : {}}
+                    whileTap={!isEventPassed ? { scale: 0.9 } : {}}
                     transition={{ type: "spring", stiffness: 300 }}
                     onClick={handleBuyNowClick}
-                    className="mt-auto w-full bg-dark-pink text-white py-3 px-4 rounded-lg hover:bg-rose-300">
-                    MUA VÉ NGAY
+                    className={`mt-auto w-full py-3 px-4 rounded-lg transition-colors ${isEventPassed
+                        ? "bg-gray-500 text-gray-300 cursor-not-allowed"
+                        : "bg-dark-pink text-white hover:bg-rose-300"
+                        }`}
+                >
+                    {isEventPassed ? "SỰ KIỆN ĐÃ DIỄN RA" : "MUA VÉ NGAY"}
                 </motion.button>
                 <div className="absolute top-4 bottom-4 right-0 translate-x-2/5 w-[4px] hidden md:block
                                 bg-[repeating-linear-gradient(to_bottom,theme(colors.white)_0,theme(colors.white)_10px,transparent_5px,transparent_16px)]"
@@ -139,19 +144,29 @@ function EventDescription({ description }: { description: string[] }) {
     );
 }
 
-function ZoneCard({ zone, eventSeats, onClick }: { zone: Zone, eventSeats: EventSeat[], onClick: () => void }) {
-    //const seats = zone.seats as Seat[];
+interface ZoneCardProps {
+    zone: Zone;
+    eventSeats: EventSeat[];
+    onClick: () => void;
+    isEventPassed: boolean;
+}
+function ZoneCard({ zone, eventSeats, onClick, isEventPassed }: ZoneCardProps) {
     const totalSeats = eventSeats.length;
     const availableSeats = eventSeats.filter(seat => !seat.isBooked).length;
     const isSoldOut = availableSeats === 0 && totalSeats > 0;
-
+    const isClickDisabled = isSoldOut || isEventPassed;
+    let containerClasses = "flex justify-between text-sm items-center p-4 transition-colors ";
+    if (isSoldOut) {
+        containerClasses += "opacity-60 cursor-not-allowed bg-gray-600";
+    } else if (isEventPassed) {
+        containerClasses += "cursor-default";
+    } else {
+        containerClasses += "cursor-pointer hover:bg-gray-600";
+    }
     return (
         <div
-            onClick={!isSoldOut ? onClick : undefined}
-            className={`flex justify-between text-sm items-center p-4 transition-colors ${isSoldOut
-                ? 'opacity-60'
-                : 'cursor-pointer hover:bg-gray-600'
-                }`}
+            onClick={!isClickDisabled ? onClick : undefined}
+            className={containerClasses}
         >
 
             <h3 className="font-semibold uppercase text-white">
@@ -159,8 +174,10 @@ function ZoneCard({ zone, eventSeats, onClick }: { zone: Zone, eventSeats: Event
             </h3>
 
             <div>
-                {isSoldOut ? (
-                    <span className=" text-pink">Đã bán hết</span>
+                {isEventPassed ? (
+                    <span className="text-gray-300 font-semibold">{zone.price.toLocaleString("vi-VN")} đ</span>
+                ) : isSoldOut ? (
+                    <span className="text-pink">Đã bán hết</span>
                 ) : (
                     <span className="font-semibold text-dark-pink">
                         {zone.price.toLocaleString("vi-VN")} đ
@@ -191,18 +208,13 @@ export default function EventDetailPage() {
                     setLoading(true);
                     const eventData = await getEventBySlug(slug);
                     setEvent(eventData);
-
-                    const stageId = typeof eventData.stage === 'object'
-                        ? (eventData.stage as any)?._id
-                        : eventData.stage;
-
-                    if (stageId) {
-                        const zonesData = await fetchZonesByStageId(stageId);
+                    if (eventData.zones && Array.isArray(eventData.zones)) {
+                        const zonesData = eventData.zones as Zone[];
+                        zonesData.sort((a, b) => b.price - a.price);
                         setZones(zonesData);
                     } else {
                         setZones([]);
                     }
-
                     const eventSeatsData = await fetchEventSeatsByEventId(eventData._id);
                     setEventSeats(eventSeatsData);
                 } catch (err: any) {
@@ -224,7 +236,7 @@ export default function EventDetailPage() {
     if (!event) {
         return <div className="container mx-auto px-10 py-20 text-center">Không tìm thấy sự kiện.</div>;
     }
-
+    const isEventPassed = new Date() > new Date(event.time);
     const breadcrumbItems = [
         { name: "Sự kiện", href: "/events" },
         { name: event.name, href: `/event/${event.slug}` },
@@ -247,18 +259,25 @@ export default function EventDetailPage() {
                     {zones.length > 0 ? (
                         <div className="bg-gray-700 rounded-lg overflow-hidden">
                             <div className="divide-y divide-gray-500">
-                                {/* ✅ MAP QUA STATE `zones` */}
                                 {zones.map(zone => {
-                                    // Lọc ra các EventSeat tương ứng cho zone này
-                                    const seatsForZone = eventSeats.filter(
-                                        es => (es.zone as Zone)?._id === zone._id || es.zone === zone._id
+                                    const zoneSeatIds = zone.seats.map((s: any) =>
+                                        (typeof s === 'object' && s !== null) ? s._id : s
                                     );
+
+                                    const seatsForZone = eventSeats.filter(es => {
+                                        const seatIdInEvent = (typeof es.seat === 'object' && es.seat !== null)
+                                            ? es.seat._id
+                                            : es.seat;
+
+                                        return zoneSeatIds.includes(seatIdInEvent);
+                                    });
 
                                     return (
                                         <ZoneCard
-                                            key={zone._id} // Lỗi key đã được fix
+                                            key={zone._id}
                                             zone={zone}
-                                            eventSeats={seatsForZone} // Truyền
+                                            eventSeats={seatsForZone}
+                                            isEventPassed={isEventPassed}
                                             onClick={() => router.push(`/event/${event.slug}/stage`)}
                                         />
                                     );

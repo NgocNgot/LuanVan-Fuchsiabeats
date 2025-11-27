@@ -1,10 +1,8 @@
-// @/app/components/layout/user/EventCard.tsx
 "use client";
 
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Event } from "@/types/Event";
 import { format } from "date-fns";
@@ -32,7 +30,7 @@ export default function EventCard({ event }: EventCardProps) {
             <motion.div
                 variants={itemVariants}
                 layout
-                className="border border-gray-200 rounded-xl overflow-hidden group transition-shadow hover:shadow-md flex flex-col"
+                className="border border-gray-200 rounded-xl overflow-hidden group transition-shadow hover:shadow-md flex flex-col h-full"
             >
                 {/* Hình ảnh */}
                 <div className="relative w-full aspect-[5/3] overflow-hidden">
@@ -48,7 +46,7 @@ export default function EventCard({ event }: EventCardProps) {
                 {/* Thông tin */}
                 <div className="px-4 py-2 pb-4 flex flex-col flex-grow">
                     <h3
-                        className="font-semibold text-gray-800 transition-colors line-clamp-2"
+                        className="font-semibold text-gray-800 transition-colors line-clamp-2 min-h-[3rem]"
                         title={event.name}
                     >
                         [{event.eventType}] - {event.name}

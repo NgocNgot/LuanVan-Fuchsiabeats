@@ -25,6 +25,7 @@ import { motion } from "framer-motion";
 interface CartItemDisplay {
     id: string;
     name: string;
+    slug: string;
     image: string;
     quantity: number;
     price: number;
@@ -74,6 +75,7 @@ export default function CartPage() {
                         return {
                             id: productDetails.id,
                             name: productDetails.name,
+                            slug: productDetails.slug,
                             image: productDetails.images[0]?.url || "/placeholder.png",
                             quantity: item.quantity,
                             price: productDetails.price,
@@ -166,9 +168,9 @@ export default function CartPage() {
 
         try {
             if (user && customerId && token) {
-                await Promise.all(
-                    itemsToRemove.map(item => removeCartItemAPI(customerId, item.id, token))
-                );
+                for (const item of itemsToRemove) {
+                    await removeCartItemAPI(customerId, item.id, token);
+                }
             } else {
                 const newLocalCart = remainingItems.map(item => ({ productId: item.id, quantity: item.quantity, ...item }));
                 localStorage.setItem("cart", JSON.stringify(newLocalCart));
@@ -264,21 +266,24 @@ export default function CartPage() {
                                             onChange={() => handleSelectItem(item.id)}
                                             sx={{ '&.Mui-checked': { color: "#C26C85" } }}
                                         />
-                                        <div className="w-20 h-20 rounded-md flex-shrink-0">
-                                            <Image
-                                                src={item.image}
-                                                alt={item.name}
-                                                width={80}
-                                                height={80}
-                                                className="rounded-md object-cover w-full h-full"
-                                            />
-                                        </div>
-                                        <p className="font-medium text-gray-700 line-clamp-2">[{item.artist?.name}] - {item.name}</p>
+                                        <Link href={`/product/${item.slug}`} className="flex-shrink-0">
+                                            <div className="w-20 h-20 rounded-md flex-shrink-0">
+                                                <Image
+                                                    src={item.image}
+                                                    alt={item.name}
+                                                    width={80}
+                                                    height={80}
+                                                    className="rounded-md object-cover w-full h-full"
+                                                />
+                                            </div>
+                                        </Link>
+                                        <Link href={`/product/${item.slug}`} className="hover:text-[#C26C85] transition-colors duration-200">
+                                            <p className="font-medium text-gray-700 line-clamp-2">[{item.artist?.name}] - {item.name}</p>
+                                        </Link>
                                     </div>
 
                                     <div className="col-span-6 md:col-span-2 text-center">
                                         <p className="font-semibold text-gray-800">{item.price.toLocaleString("vi-VN")} VND</p>
-                                        {/* <p className="text-sm text-gray-400 line-through">{(item.price * 1.25).toLocaleString("vi-VN")} VND</p> */}
                                     </div>
 
                                     <div className="col-span-6 md:col-span-2 flex flex-col items-center">

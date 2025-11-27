@@ -14,31 +14,33 @@ export const getCustomerByUserId = async (userId: string, token: string) => {
     });
     return res.data.data;
   } catch (error: any) {
-    console.error(
+    console.log(
       "❌ Lỗi khi lấy customer theo userId:",
       error.response?.data || error.message
     );
-    throw error;
+    return null;
   }
 };
 
 export const getCustomerIdFromToken = async (
   token: string
-): Promise<string> => {
+): Promise<string | null> => {
   try {
     const userRes = await axios.get("http://localhost:8000/api/users/me", {
       headers: { Authorization: `Bearer ${token}` },
     });
     const user = userRes.data.user;
-    if (!user || !user.id) throw new Error("Không tìm thấy user từ token");
+    if (!user || !user.id) return null;
     const customer = await getCustomerByUserId(user.id, token);
-    if (!customer || !customer._id)
-      throw new Error("Không tìm thấy thông tin khách hàng tương ứng với user");
+    if (!customer || !customer._id) {
+      console.log("User chưa có hồ sơ khách hàng, bỏ qua bước lấy Cart.");
+      return null;
+    }
 
     return customer._id;
   } catch (error) {
-    console.error("❌ Lỗi khi lấy customerId từ token:", error);
-    throw error;
+    console.log("❌ Lỗi khi lấy customerId từ token:", error);
+    return null;
   }
 };
 

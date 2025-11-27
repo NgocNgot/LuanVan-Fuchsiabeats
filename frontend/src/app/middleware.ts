@@ -1,4 +1,3 @@
-// app/middleware.ts
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import jwt from "jsonwebtoken";
@@ -6,7 +5,6 @@ import jwt from "jsonwebtoken";
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
-  // chỉ kiểm tra /admin
   if (pathname.startsWith("/admin")) {
     const token =
       req.cookies.get("token")?.value ||

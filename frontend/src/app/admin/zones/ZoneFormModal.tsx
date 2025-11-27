@@ -89,7 +89,12 @@ export default function ZoneFormModal({ open, onClose, onSave, zoneToEdit, stage
     };
     const handleSubmit = async () => {
         setIsSaving(true);
-        await onSave(formData);
+        const payload = {
+            ...formData,
+            eventId: selectedEventId
+        };
+
+        await onSave(payload);
         setIsSaving(false);
     };
 

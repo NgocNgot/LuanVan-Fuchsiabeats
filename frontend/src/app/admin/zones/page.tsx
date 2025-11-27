@@ -51,7 +51,6 @@ export default function ZoneManagementPage() {
         };
         initData();
     }, []);
-    // Load zones when stage changes
     const loadZones = async () => {
         if (!selectedStageId) return;
         try {
@@ -65,18 +64,28 @@ export default function ZoneManagementPage() {
     useEffect(() => { loadZones(); }, [selectedStageId]);
     const filteredEvents = selectedStageId
         ? events.filter(e => {
-            if (!e.stage) return false; // Nếu Event không có Stage thì bỏ qua
-            // Kiểm tra an toàn: e.stage tồn tại VÀ là object
+            if (!e.stage) return false;
             const sId = (typeof e.stage === 'object' && e.stage !== null) ? e.stage._id : e.stage;
             return sId === selectedStageId;
         })
         : events;
+    const displayedZones = React.useMemo(() => {
+        if (!selectedEventId) return zones;
+        const currentEvent = events.find(e => e._id === selectedEventId);
+        if (!currentEvent || !currentEvent.zones) {
+            return [];
+        }
+        const eventZoneIds = currentEvent.zones.map((z: any) => {
+            return (typeof z === 'object' && z !== null) ? (z._id || z.$oid) : z;
+        });
+        return zones.filter(zone => eventZoneIds.includes(zone._id));
+
+    }, [zones, selectedEventId, events]);
     const handleEventFilterChange = (eventId: string) => {
         setSelectedEventId(eventId);
         if (!eventId) return;
 
         const selectedEvent = events.find(e => e._id === eventId);
-        // Thêm check selectedEvent.stage khác null
         if (selectedEvent && selectedEvent.stage) {
             const stageId = (typeof selectedEvent.stage === 'object' && selectedEvent.stage !== null)
                 ? selectedEvent.stage._id
@@ -89,7 +98,6 @@ export default function ZoneManagementPage() {
 
         if (selectedEventId) {
             const selectedEvent = events.find(e => e._id === selectedEventId);
-            // Thêm check an toàn
             let currentEventStageId = "";
             if (selectedEvent && selectedEvent.stage) {
                 currentEventStageId = (typeof selectedEvent.stage === 'object' && selectedEvent.stage !== null)
@@ -113,6 +121,8 @@ export default function ZoneManagementPage() {
                 setSnackbar({ open: true, message: "Thêm khu vực thành công!", severity: "success" });
             }
             loadZones();
+            const updatedEvents = await fetchEvents();
+            setEvents(updatedEvents);
             setIsModalOpen(false);
         } catch (err: any) {
             setSnackbar({ open: true, message: err.message, severity: "error" });
@@ -125,6 +135,8 @@ export default function ZoneManagementPage() {
             await deleteZone(deleteId, token);
             setSnackbar({ open: true, message: "Xóa khu vực thành công!", severity: "success" });
             loadZones();
+            const updatedEvents = await fetchEvents();
+            setEvents(updatedEvents);
         } catch (err: any) {
             setSnackbar({ open: true, message: err.message, severity: "error" });
         } finally {
@@ -207,7 +219,7 @@ export default function ZoneManagementPage() {
 
             <Box sx={{ height: 386, width: "100%" }}>
                 <DataGrid
-                    rows={zones}
+                    rows={displayedZones}
                     columns={columns}
                     getRowId={(row) => row._id}
                     initialState={{

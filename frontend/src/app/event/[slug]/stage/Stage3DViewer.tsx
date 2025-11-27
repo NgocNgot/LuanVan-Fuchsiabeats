@@ -394,19 +394,31 @@ export default function Stage3DViewer({
                     <Paper
                         elevation={3}
                         sx={{
-                            p: 1, minWidth: "150px", backgroundColor: "rgba(0,0,0,0.7)", color: '#fff'
+                            p: 1, minWidth: "180px", backgroundColor: "rgba(0,0,0,0.7)", color: '#fff',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: 1
                         }}
-                        className="flex gap-6"
+                    //className="flex gap-6"
                     >
-                        <Typography variant="body2">
-                            [{currentZone.name}]
-                            <span style={{ fontWeight: 'bold' }}>
-                                {(infoSeat.seat as Seat)?.seatNumber}
-                            </span>
-                        </Typography>
-                        <Typography variant="body2" fontWeight="bold" className="text-dark-pink">
-                            {currentZone.price?.toLocaleString("vi-VN")} VND
-                        </Typography>
+                        <div className="flex justify-between items-start gap-4">
+                            <Typography variant="body2">
+                                [{currentZone.name}]
+                                <span style={{ fontWeight: 'bold' }}>
+                                    {(infoSeat.seat as Seat)?.seatNumber}
+                                </span>
+                            </Typography>
+                            <Typography variant="body2" fontWeight="bold" className="text-dark-pink">
+                                {currentZone.price?.toLocaleString("vi-VN")} VND
+                            </Typography>
+
+                        </div>
+                        {(currentZone as any).benefits && (
+                            <Typography variant="caption" sx={{ color: '#d1d5db', fontSize: '0.75rem', lineHeight: 1.4 }}>
+                                <span style={{ fontWeight: 600 }} className="pt-1 mt-1">Quyền lợi:</span> {(currentZone as any).benefits}
+                            </Typography>
+                        )}
+
                     </Paper>
                 </Box>
             )}

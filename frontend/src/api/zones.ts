@@ -1,4 +1,3 @@
-// @/api/zones.ts
 import { Zone } from "@/types/Zone";
 import { apiFetch } from "../../utils/api";
 
@@ -41,7 +40,10 @@ export const fetchAllZones = async (): Promise<Zone[]> => {
   }
 };
 
-export const createZone = async (data: Partial<Zone>, token?: string) => {
+export const createZone = async (
+  data: Partial<Zone> & { eventId?: string },
+  token?: string
+) => {
   return apiFetch<{ data: Zone }>("/api/zones", {
     method: "POST",
     headers: {

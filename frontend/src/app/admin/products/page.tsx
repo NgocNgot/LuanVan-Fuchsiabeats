@@ -122,8 +122,7 @@ export default function ProductManagementPage() {
             setSnackbar({ open: true, message: "Cập nhật trạng thái thành công!", severity: 'success' });
         } catch (err) {
             setProducts(originalProducts);
-            setSnackbar({ open: true, message: "Cập nhật thất bại. Vui lòng thử lại.", severity: 'error' });
-            console.log("Bắt lỗi hợp lệ nhưng không đỏ màn hình:", err.message);
+            setSnackbar({ open: true, message: "Bạn không có quyền thực hiện hành động này.", severity: 'error' });
         }
     };
 

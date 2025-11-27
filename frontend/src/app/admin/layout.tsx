@@ -36,7 +36,7 @@ export default function AdminLayout({
             } catch (err) {
                 console.error("Lỗi xác thực:", err);
                 localStorage.removeItem("token");
-                router.push("/"); // Đẩy về login nếu token hỏng
+                router.push("/");
             } finally {
                 setLoading(false);
             }
