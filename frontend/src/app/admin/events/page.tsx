@@ -71,8 +71,7 @@ export default function EventManagementPage() {
     const [filterStatus, setFilterStatus] = useState<"all" | "published" | "draft">("all");
     const [filterEventType, setFilterEventType] = useState<string>("all");
     const [filterCity, setFilterCity] = useState<string>("");
-    const [filterDateFrom, setFilterDateFrom] = useState<string>("");
-
+    const [filterMonth, setFilterMonth] = useState<string>("");
     // Open modal states
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingEvent, setEditingEvent] = useState<Event | null>(null);
@@ -190,16 +189,20 @@ export default function EventManagementPage() {
             const matchesEventType = filterEventType === 'all' || event.eventType === filterEventType;
             const matchesCity = !filterCity || event.place?.city.toLowerCase().includes(filterCity.toLowerCase());
 
-            const eventDate = event.time ? new Date(event.time) : null;
-            const fromDate = filterDateFrom ? new Date(filterDateFrom) : null;
-            if (fromDate) fromDate.setHours(0, 0, 0, 0); // Bắt đầu ngày
-
-            const matchesDate =
-                !fromDate || (eventDate && eventDate >= fromDate);
-
+            let matchesDate = true;
+            if (filterMonth) {
+                if (!event.time) {
+                    matchesDate = false;
+                } else {
+                    const eventDate = new Date(event.time);
+                    // Lấy YYYY-MM từ event để so sánh với filterMonth (dạng YYYY-MM)
+                    const eventMonthStr = `${eventDate.getFullYear()}-${String(eventDate.getMonth() + 1).padStart(2, '0')}`;
+                    matchesDate = eventMonthStr === filterMonth;
+                }
+            }
             return matchesStatus && matchesSearch && matchesEventType && matchesCity && matchesDate;
         });
-    }, [events, searchText, filterStatus, filterEventType, filterCity, filterDateFrom]);
+    }, [events, searchText, filterStatus, filterEventType, filterCity, filterMonth]);
 
     // Columns for DataGrid
     const columns: GridColDef[] = [
@@ -354,7 +357,7 @@ export default function EventManagementPage() {
 
                 <Grid size={2}>
                     <TextField
-                        label="Lọc theo thành phố"
+                        label="Thành phố"
                         variant="outlined"
                         size="small"
                         value={filterCity}
@@ -372,7 +375,6 @@ export default function EventManagementPage() {
                             <MenuItem value="Đêm nhạc">Đêm nhạc</MenuItem>
                             <MenuItem value="Fanmeeting">Fan Meeting</MenuItem>
                             <MenuItem value="Fansite">Fansite</MenuItem>
-                            {/* Thêm các loại khác nếu có */}
                         </Select>
                     </FormControl>
                 </Grid>
@@ -388,11 +390,11 @@ export default function EventManagementPage() {
                 </Grid>
                 <Grid size={2}>
                     <TextField
-                        label="Diễn ra từ ngày"
-                        type="date"
+                        label="Lọc theo tháng"
+                        type="month"
                         size="small"
-                        value={filterDateFrom}
-                        onChange={(e) => setFilterDateFrom(e.target.value)}
+                        value={filterMonth}
+                        onChange={(e) => setFilterMonth(e.target.value)}
                         InputLabelProps={{ shrink: true }}
                         fullWidth
                     />
@@ -406,11 +408,11 @@ export default function EventManagementPage() {
                             setFilterCity("");
                             setFilterEventType("all");
                             setFilterStatus("all");
-                            setFilterDateFrom("");
+                            setFilterMonth("");
                         }}
                         fullWidth
                         sx={{
-                            height: "40px", // Căn chỉnh chiều cao
+                            height: "40px",
                         }}
                     >
                         Reset

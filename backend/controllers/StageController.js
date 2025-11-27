@@ -1,10 +1,9 @@
-// controllers/StageController.js
 const Stage = require("../models/StageModel");
 const Zone = require("../models/ZoneModel");
 const Seat = require("../models/SeatModel");
 
 const StageController = {
-    // Tạo Stage
+
     createStage: async (req, res) => {
         try {
             const newStage = new Stage(req.body);
@@ -17,7 +16,29 @@ const StageController = {
 
     getAllStages: async (req, res) => {
         try {
-            const stages = await Stage.find();
+            const stages = await Stage.aggregate([
+                {
+                    $lookup: {
+                        from: "seats",
+                        localField: "_id",
+                        foreignField: "stage",
+                        as: "seatsList"
+                    }
+                },
+                {
+                    $addFields: {
+                        seatCount: { $size: "$seatsList" }
+                    }
+                },
+                {
+                    $project: {
+                        seatsList: 0,
+                        __v: 0
+                    }
+                },
+                { $sort: { createdAt: -1 } }
+            ]);
+
             res.json({ success: true, data: stages });
         } catch (err) {
             res.status(500).json({ success: false, message: err.message });

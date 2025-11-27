@@ -5,6 +5,7 @@ export interface Stage {
   name: string;
   modelUrl?: string;
   seats: Seat[] | string[];
+  seatCount?: number;
   createdAt?: string;
   updatedAt?: string;
 }

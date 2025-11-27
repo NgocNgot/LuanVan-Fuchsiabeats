@@ -128,9 +128,10 @@ export default function CustomerManagementPage() {
         try {
             await updateCustomerStatus(userId, newStatus, token);
             setSnackbar({ open: true, message: "Cập nhật trạng thái thành công!", severity: 'success' });
-        } catch (err) {
-            console.error(err);
-            setSnackbar({ open: true, message: "Lỗi! Không thể cập nhật.", severity: 'error' });
+        } catch (err: any) {
+            console.log("Lỗi cập nhật trạng thái:", err);
+            const errorMessage = "Bạn không có quyền thực hiện hành động này.";
+            setSnackbar({ open: true, message: errorMessage, severity: 'error' });
             loadInitialData();
         }
     };
@@ -140,15 +141,6 @@ export default function CustomerManagementPage() {
         return customers.filter((customer) => {
             const user = customer.user;
             if (!user) return false;
-            // const roleName = (typeof user.role === 'object' && user.role !== null)
-            //     ? (user.role as any).name
-            //     : user.role;
-
-            // // Nếu role tồn tại và KHÔNG phải là Customer/CUSTOMER thì return false (bỏ qua)
-            // if (roleName && roleName.toString().toUpperCase() !== 'CUSTOMER') {
-            //     return false;
-            // }
-
             if (statusFilter !== "all") {
                 const userIsActive = user.isActive || false;
                 if (statusFilter === "active" && !userIsActive) return false;

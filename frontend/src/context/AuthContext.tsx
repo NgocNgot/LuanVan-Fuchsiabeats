@@ -61,6 +61,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                 const userData = await getCurrentUser(res.token);
                 setUser(userData.user);
             }
+            return res;
         } catch (error) {
             console.error("Lỗi trong quá trình đăng nhập/đồng bộ:", error);
             throw error;

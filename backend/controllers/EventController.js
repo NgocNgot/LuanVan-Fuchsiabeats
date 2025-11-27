@@ -39,7 +39,7 @@ const EventController = {
     getAllEvents: async (req, res) => {
         try {
             const events = await Event.find({ isPublished: true })
-                .sort({ time: 1 });
+                .sort({ time: -1 });
             res.json({ success: true, data: events });
         } catch (err) {
             res.status(500).json({ success: false, message: err.message });
@@ -71,7 +71,7 @@ const EventController = {
             }
 
             // Tìm kiếm và sắp xếp theo thời gian sự kiện
-            const events = await Event.find(query).sort({ time: 1 });
+            const events = await Event.find(query).sort({ time: -1 });
 
             res.json({ success: true, data: events });
 

@@ -1,5 +1,5 @@
-import { Role } from "../types/User"; // Sử dụng Role interface từ User.ts
-import { apiFetch, apiMutate } from "../../utils/api"; // Giả định từ context trước
+import { Role } from "../types/User";
+import { apiFetch, apiMutate } from "../../utils/api";
 
 export const getAllRoles = async (token: string): Promise<Role[]> => {
   const res = await apiFetch<{ data: Role[] }>("/api/roles", {

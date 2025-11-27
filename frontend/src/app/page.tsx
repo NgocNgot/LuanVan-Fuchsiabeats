@@ -45,7 +45,7 @@ export default function Home() {
   useEffect(() => {
     const timer = setTimeout(() => {
       setLoading(false);
-      setShowPopup(true); // chỉ hiển thị popup sau khi load xong
+      setShowPopup(true);
     }, 1000);
     return () => clearTimeout(timer);
   }, []);

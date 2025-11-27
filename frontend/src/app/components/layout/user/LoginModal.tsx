@@ -13,6 +13,7 @@ import Visibility from "@mui/icons-material/Visibility";
 import VisibilityOff from "@mui/icons-material/VisibilityOff";
 import { motion } from "framer-motion";
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import Image from "next/image";
 import { login } from "@/api/auth";
@@ -31,14 +32,20 @@ export default function LoginModal({ open, onClose, onOpenRegister }: LoginModal
     const [errorMesage, setError] = useState("");
     const [isLoading, setIsLoading] = useState(false);
     const { login } = useAuth();
+    const router = useRouter();
 
     const handleLogin = async () => {
         setIsLoading(true);
         setError("");
         try {
-            await login({ email: `${email}@gmail.com`, password });
+            const response: any = await login({ email: `${email}@gmail.com`, password });
+            console.log("Đăng nhập thành công.");
 
-            console.log("Đăng nhập thành công, modal sẽ đóng.");
+            const roleData = response?.user?.role || response?.data?.user?.role;
+            const userRole = (typeof roleData === 'object' && roleData !== null) ? roleData.name : roleData;
+            if (["ADMIN", "STAFF", "MANAGER"].includes(userRole)) {
+                router.push("/admin");
+            }
             onClose();
         } catch (err: any) {
             const msg = err.response?.data?.message || "";

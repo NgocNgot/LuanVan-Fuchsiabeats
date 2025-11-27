@@ -101,8 +101,12 @@ export default function StaffManagementPage() {
             }
 
         } catch (err: any) {
-            setError("Không thể tải dữ liệu. Vui lòng thử lại sau.");
-            console.error(err);
+            console.log("Load data error:", err);
+            if (err.response && err.response.status === 403) {
+                setError("Bạn không có quyền thực hiện hành động này.");
+            } else {
+                setError("Không thể tải dữ liệu. Vui lòng thử lại sau.");
+            }
         } finally {
             setIsLoading(false);
         }
@@ -315,7 +319,7 @@ export default function StaffManagementPage() {
             align: "center",
             headerAlign: "center",
             renderCell: (params: GridRenderCellParams) => (
-                <Tooltip title="Xem chi tiết & Cập nhật Quyền">
+                <Tooltip title="Cập nhật quyền">
                     <span>
                         <IconButton
                             onClick={() => handleEditRoleClick(params.row as User)}

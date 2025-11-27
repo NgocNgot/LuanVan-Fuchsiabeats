@@ -15,6 +15,7 @@ import { getEventById, updateEvent } from "@/api/events";
 import { getStageById } from "@/api/stages";
 import { fetchZonesByIds, updateZone, createZone } from "@/api/zones";
 import { fetchSeatsByStageId } from "@/api/seats";
+import { fetchEventSeatsByEventId } from "@/api/eventSeats";
 
 import { Event } from "@/types/Event";
 import { Zone } from "@/types/Zone";
@@ -53,10 +54,11 @@ const StageModelRenderer = ({ config }: { config: any }) => {
 };
 
 // Render Ghế
-const SeatMesh = ({ seat, color, isSelected, onClick }: any) => {
+const SeatMesh = ({ seat, color, isSelected, isBooked, onClick }: any) => {
     const posY = isSelected ? 0.3 : 0.1;
-    const opacity = isSelected ? 1 : 0.9;
-
+    let opacity = 0.9;
+    if (isBooked) opacity = 0.6;
+    if (isSelected) opacity = 1;
     return (
         <mesh
             position={[seat.position.x, posY, seat.position.z]}
@@ -67,7 +69,7 @@ const SeatMesh = ({ seat, color, isSelected, onClick }: any) => {
                 color={color}
                 transparent
                 opacity={opacity}
-                emissive={isSelected ? "#ff00ff" : "#000"}
+                emissive={isSelected ? color : "#000"}
                 emissiveIntensity={isSelected ? 0.5 : 0}
             />
         </mesh>
@@ -83,7 +85,8 @@ export default function EventZoneMapperPage() {
     const [event, setEvent] = useState<Event | null>(null);
     const [seats, setSeats] = useState<Seat[]>([]);
     const [zones, setZones] = useState<Zone[]>([]);
-    const [sceneConfig, setSceneConfig] = useState<any>(null); // State chứa config 3D sân khấu
+    const [sceneConfig, setSceneConfig] = useState<any>(null);
+    const [bookedSeatIds, setBookedSeatIds] = useState<Set<string>>(new Set());
 
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -99,11 +102,22 @@ export default function EventZoneMapperPage() {
         const loadData = async () => {
             try {
                 setLoading(true);
-                const eventData = await getEventById(id);
+                const [eventData, eventSeatsData] = await Promise.all([
+                    getEventById(id),
+                    fetchEventSeatsByEventId(id)
+                ]);
                 setEvent(eventData);
+                const bookedSet = new Set<string>();
+                eventSeatsData.forEach((es: any) => {
+                    if (es.isBooked) {
+                        // Xử lý trường hợp seat là object hoặc string ID
+                        const seatId = typeof es.seat === 'object' ? es.seat._id : es.seat;
+                        if (seatId) bookedSet.add(seatId);
+                    }
+                });
+                setBookedSeatIds(bookedSet);
 
                 if (!eventData.stage) throw new Error("Sự kiện này chưa có Stage (Sân khấu)");
-
                 const stageId = typeof eventData.stage === 'object' ? eventData.stage._id : eventData.stage;
                 const stageFullData = await getStageById(stageId);
 
@@ -314,7 +328,11 @@ export default function EventZoneMapperPage() {
 
                 <List sx={{ flex: 1, overflowY: 'auto' }} dense>
                     {zones.map((zone) => {
-                        const count = zoneSeatsMap[zone._id]?.length || 0;
+                        const assignedSeats = zoneSeatsMap[zone._id] || [];
+                        const totalSeats = assignedSeats.length;
+                        const soldSeats = assignedSeats.filter(sId => bookedSeatIds.has(sId)).length;
+
+                        //const count = zoneSeatsMap[zone._id]?.length || 0;
                         const isSelected = selectedZoneId === zone._id;
                         return (
                             <ListItem key={zone._id} disablePadding>
@@ -326,7 +344,7 @@ export default function EventZoneMapperPage() {
                                     }}
                                 >
                                     <ListItemIcon sx={{ minWidth: 30 }}><Circle sx={{ color: zone.color, fontSize: 16 }} /></ListItemIcon>
-                                    <ListItemText primary={zone.name} secondary={`${count} ghế`} />
+                                    <ListItemText primary={zone.name} secondary={`${totalSeats} ghế (${soldSeats} đã bán)`} />
                                 </ListItemButton>
                             </ListItem>
                         );
@@ -355,8 +373,8 @@ export default function EventZoneMapperPage() {
                     <group>
                         {seats.map((seat) => {
                             const color = getSeatColor(seat._id);
-                            // Highlight ghế nếu nó thuộc Zone đang được chọn
                             const isHighlighted = isSeatSelectedInCurrentZone(seat._id);
+                            const isBooked = bookedSeatIds.has(seat._id);
 
                             return (
                                 <SeatMesh
@@ -364,6 +382,7 @@ export default function EventZoneMapperPage() {
                                     seat={seat}
                                     color={color}
                                     isSelected={isHighlighted}
+                                    isBooked={isBooked}
                                     onClick={() => handleSeatClick(seat._id)}
                                 />
                             );

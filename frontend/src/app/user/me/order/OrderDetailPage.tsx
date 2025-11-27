@@ -288,55 +288,76 @@ export default function OrderDetailPage({ orderId }: { orderId: string }) {
                                     </TableRow>
                                 </TableHead>
                                 <TableBody>
-                                    {order.items.map((item) => (
-                                        <TableRow key={item._id}>
-                                            <TableCell sx={{ width: 80, p: 1 }}>
-                                                <Box
-                                                    className="rounded-md overflow-hidden bg-gray-100 flex items-center justify-center"
-                                                    sx={{
-                                                        width: 60,
-                                                        height: 60,
-                                                        position: "relative",
-                                                        flexShrink: 0,
-                                                    }}
-                                                >
-                                                    {typeof item.product !== "string" &&
-                                                        item.product.images?.[0] ? (
-                                                        <Image
-                                                            src={
-                                                                item.product.images[0]
+                                    {order.items.map((item) => {
+                                        const isProductPopulated = typeof item.product !== "string";
+                                        const productSlug = isProductPopulated ? item.product.slug : "#";
+                                        const productName = isProductPopulated ? item.product.name : "";
+                                        const productImage = isProductPopulated && item.product.images?.[0] ? item.product.images[0] : null;
 
-                                                            }
-                                                            alt={item.product.name}
-                                                            layout="fill"
-                                                            className="object-cover"
-                                                        />
+                                        return (
+                                            <TableRow key={item._id}>
+                                                <TableCell sx={{ width: 80, p: 1 }}>
+                                                    {isProductPopulated ? (
+                                                        <Link href={`/product/${productSlug}`}>
+                                                            <Box
+                                                                className="rounded-md overflow-hidden bg-gray-100 flex items-center justify-center cursor-pointer hover:opacity-80 transition-opacity"
+                                                                sx={{
+                                                                    width: 60,
+                                                                    height: 60,
+                                                                    position: "relative",
+                                                                    flexShrink: 0,
+                                                                }}
+                                                            >
+                                                                {productImage ? (
+                                                                    <Image
+                                                                        src={productImage}
+                                                                        alt={productName}
+                                                                        layout="fill"
+                                                                        className="object-cover"
+                                                                    />
+                                                                ) : (
+                                                                    <Typography variant="caption" color="text.secondary">
+                                                                        No Image
+                                                                    </Typography>
+                                                                )}
+                                                            </Box>
+                                                        </Link>
                                                     ) : (
-                                                        <Typography
-                                                            variant="caption"
-                                                            color="text.secondary"
+                                                        // Fallback nếu không có dữ liệu product
+                                                        <Box
+                                                            className="rounded-md overflow-hidden bg-gray-100 flex items-center justify-center"
+                                                            sx={{ width: 60, height: 60 }}
                                                         >
-                                                            No Image
-                                                        </Typography>
+                                                            <Typography variant="caption">N/A</Typography>
+                                                        </Box>
                                                     )}
-                                                </Box>
-                                            </TableCell>
-                                            <TableCell>
-                                                <Typography variant="body2" fontWeight="medium">
-                                                    {typeof item.product !== "string"
-                                                        ? item.product.name
-                                                        : ""}
-                                                </Typography>
-                                            </TableCell>
-                                            <TableCell align="center">{item.quantity}</TableCell>
-                                            <TableCell align="center">
-                                                {item.price.toLocaleString("vi-VN")}
-                                            </TableCell>
-                                            <TableCell align="center" sx={{ fontWeight: "medium" }}>
-                                                {(item.price * item.quantity).toLocaleString("vi-VN")}
-                                            </TableCell>
-                                        </TableRow>
-                                    ))}
+                                                </TableCell>
+                                                <TableCell>
+                                                    <Typography variant="body2" fontWeight="medium">
+                                                        {isProductPopulated ? (
+                                                            <Link
+                                                                href={`/product/${productSlug}`}
+                                                                className="hover:text-[#C26C85] transition-colors duration-200"
+                                                                style={{ textDecoration: 'none', color: 'inherit' }}
+                                                            >
+                                                                {productName}
+                                                            </Link>
+                                                        ) : (
+                                                            ""
+                                                        )}
+                                                    </Typography>
+                                                </TableCell>
+
+                                                <TableCell align="center">{item.quantity}</TableCell>
+                                                <TableCell align="center">
+                                                    {item.price.toLocaleString("vi-VN")}
+                                                </TableCell>
+                                                <TableCell align="center" sx={{ fontWeight: "medium" }}>
+                                                    {(item.price * item.quantity).toLocaleString("vi-VN")}
+                                                </TableCell>
+                                            </TableRow>
+                                        );
+                                    })}
                                 </TableBody>
                             </Table>
                         </TableContainer>

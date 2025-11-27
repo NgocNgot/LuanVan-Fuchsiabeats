@@ -348,7 +348,7 @@ export default function Navbar({ onLoginClick }: NavbarProps) {
                                 <h3 className="font-bold text-lg mb-3 text-gray-800">Giỏ hàng</h3>
                                 {cartItems.length > 0 ? (
                                     <div className="max-h-60 overflow-y-auto">
-                                        {cartItems.map((item) => (
+                                        {cartItems.slice(-2).reverse().map((item) => (
                                             <div key={item.id} className="flex items-center gap-3 py-2 border-b border-gray-200 last:border-b-0">
                                                 <Image src={item.image} alt={item.name} width={50} height={50} className="rounded object-cover" />
                                                 <div className="flex-1 min-w-0">

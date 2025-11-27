@@ -55,7 +55,7 @@ const COLLAPSED_WIDTH = 72;
 
 export default function Sidebar() {
     const pathname = usePathname();
-    const [openCatalog, setOpenCatalog] = useState(true);
+    const [openCatalog, setOpenCatalog] = useState(false);
     const [collapsed, setCollapsed] = useState(false);
 
     const handleCatalogClick = () => setOpenCatalog(!openCatalog);
@@ -71,6 +71,12 @@ export default function Sidebar() {
             color: '#fff',
             '& .MuiListItemIcon-root': { color: '#fff' },
         },
+    };
+    const buttonStyle = {
+        borderRadius: '8px',
+        py: 0.7,
+        minHeight: 36,
+        ...hoverStyles
     };
 
     return (
@@ -123,7 +129,7 @@ export default function Sidebar() {
                                 <Tooltip title={collapsed ? item.text : ''} placement="right">
                                     <ListItemButton
                                         onClick={handleCatalogClick}
-                                        sx={{ borderRadius: '8px', ...hoverStyles }}
+                                        sx={buttonStyle}
                                     >
                                         <ListItemIcon sx={{ minWidth: 40, color: 'inherit' }}>{item.icon}</ListItemIcon>
                                         {!collapsed && <ListItemText primary={item.text} />}
@@ -136,14 +142,14 @@ export default function Sidebar() {
                                         {item.children.map((child) => {
                                             const isActive = pathname === child.href;
                                             return (
-                                                <ListItem key={child.text} disablePadding sx={{ display: 'block', my: 0.5 }}>
+                                                <ListItem key={child.text} disablePadding sx={{ display: 'block', my: 0 }}>
                                                     <ListItemButton
                                                         component={Link}
                                                         href={child.href}
                                                         selected={isActive}
                                                         sx={{
-                                                            borderRadius: '8px',
-                                                            ...hoverStyles,
+                                                            ...buttonStyle,
+                                                            py: 1,
                                                             '&.Mui-selected': {
                                                                 backgroundColor: 'rgba(194, 108, 133, 0.1)',
                                                                 color: 'primary.main',
@@ -174,8 +180,7 @@ export default function Sidebar() {
                                     href={item.href}
                                     selected={isActive}
                                     sx={{
-                                        borderRadius: '8px',
-                                        ...hoverStyles,
+                                        ...buttonStyle,
                                         '&.Mui-selected': {
                                             backgroundColor: 'rgba(194, 108, 133, 0.1)',
                                             color: 'primary.main',
@@ -202,6 +207,7 @@ export default function Sidebar() {
                     fullWidth={!collapsed}
                     startIcon={!collapsed && <LogoutIcon />}
                     onClick={handleOut}
+                    sx={{ py: 0.8 }}
                 >
                     {!collapsed ? "Exit" : <LogoutIcon />}
                 </Button>

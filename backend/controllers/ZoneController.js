@@ -6,14 +6,20 @@ const EventSeat = require("../models/EventSeatModel");
 const ZoneController = {
     createZone: async (req, res) => {
         try {
-            const { stage: stageId } = req.body;
+            const { stage: stageId, eventId } = req.body;
             const stage = await Stage.findById(stageId);
             if (!stage) {
                 return res.status(404).json({ success: false, message: "Stage không tồn tại" });
             }
             const newZone = new Zone(req.body);
             const savedZone = await newZone.save();
-
+            if (eventId) {
+                await Event.findByIdAndUpdate(
+                    eventId,
+                    { $push: { zones: savedZone._id } },
+                    { new: true }
+                );
+            }
             res.status(201).json({ success: true, data: savedZone });
         } catch (err) {
             res.status(500).json({ success: false, message: err.message });

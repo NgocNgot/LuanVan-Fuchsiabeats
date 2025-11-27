@@ -284,7 +284,7 @@ export default function OrderManagementPage() {
             headerAlign: "center",
             renderCell: (params: GridRenderCellParams) => (
                 <Box>
-                    <Tooltip title="Xem chi tiết đơn hàng">
+                    <Tooltip title="Xem chi tiết">
                         <IconButton onClick={() => handleViewClick(params.row._id as string)}>
                             <Visibility fontSize="small" />
                         </IconButton>
