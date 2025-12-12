@@ -278,6 +278,7 @@ const EventFormModal: React.FC<EventFormModalProps> = ({
                                 <MenuItem value="Fanmeeting">Fan Meeting</MenuItem>
                                 <MenuItem value="Fansite">Fansite</MenuItem>
                                 <MenuItem value="Kịch">Kịch</MenuItem>
+                                <MenuItem value="Lễ hội">Lễ hội</MenuItem>
                             </Select>
                         </FormControl>
                     </Grid>

@@ -102,7 +102,7 @@ const SliderFormModal: React.FC<SliderFormModalProps> = ({
     return (
         <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
             <DialogTitle>
-                {sliderToEdit ? "Chỉnh Sửa Slider" : "Thêm Slider Mới"}
+                {sliderToEdit ? "Chỉnh Sửa Banner" : "Thêm Banner Mới"}
             </DialogTitle>
             <DialogContent sx={{ pt: "16px !important" }}>
                 <Grid container spacing={2}>
@@ -125,7 +125,7 @@ const SliderFormModal: React.FC<SliderFormModalProps> = ({
                             value={formData.slug}
                             onChange={handleChange}
                             fullWidth
-                            placeholder="Để trống sẽ tự tạo"
+                            placeholder="Nhập slug của sản phẩm"
                             size="small"
                         />
                     </Grid>
@@ -144,7 +144,7 @@ const SliderFormModal: React.FC<SliderFormModalProps> = ({
                     <Grid size={12}>
                         <TextField
                             name="image"
-                            label="Link Ảnh (Desktop)"
+                            label="Link Ảnh"
                             value={formData.image}
                             onChange={handleChange}
                             fullWidth
@@ -157,7 +157,7 @@ const SliderFormModal: React.FC<SliderFormModalProps> = ({
                             {formData.image ? (
                                 <Image
                                     src={formData.image}
-                                    alt="Slider Image"
+                                    alt="Banner Image"
                                     width={120}
                                     height={80}
                                     style={{ borderRadius: '8px', objectFit: 'cover' }}

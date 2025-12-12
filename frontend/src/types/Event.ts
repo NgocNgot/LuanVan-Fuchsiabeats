@@ -13,7 +13,13 @@ export interface Event {
   slug: string;
   image: string;
   description: string[];
-  eventType: "Concert" | "Đêm nhạc" | "Fanmeeting" | "Fansite" | "Kịch";
+  eventType:
+    | "Concert"
+    | "Đêm nhạc"
+    | "Fanmeeting"
+    | "Fansite"
+    | "Kịch"
+    | "Lễ hội";
   time: string;
   place: Place;
   stage: string | Stage;

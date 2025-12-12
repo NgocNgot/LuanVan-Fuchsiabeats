@@ -145,9 +145,6 @@ export default function TicketManagementPage() {
             field: "actions", headerName: "Hành động", width: 110, align: 'center', headerAlign: 'center', sortable: false,
             renderCell: (p) => (
                 <Box>
-                    <Tooltip title="Xem chi tiết">
-                        <IconButton size="small" ><Visibility fontSize="small" /></IconButton>
-                    </Tooltip>
                     <Tooltip title="Xem mã QR">
                         <IconButton color="info" onClick={() => setSelectedTicket(p.row)}>
                             <QrCodeScanner />

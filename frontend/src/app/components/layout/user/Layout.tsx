@@ -33,7 +33,27 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         window.addEventListener("scroll", handleScroll);
         return () => window.removeEventListener("scroll", handleScroll);
     }, [lastScrollY, isAdminPage]);
+    useEffect(() => {
+        const handleCartUpdate = (event: Event) => {
+            const customEvent = event as CustomEvent<{ openPopover?: boolean }>;
+            if (customEvent.detail?.openPopover) {
+                setShowNavbar((prevShow) => {
+                    // Nếu Navbar đang ẩn
+                    if (!prevShow) {
+                        setTimeout(() => {
+                            window.dispatchEvent(new CustomEvent('cartUpdated', { detail: { openPopover: true } }));
+                        }, 100);
+                        return true;
+                    }
+                    return true;
+                });
+                setLastScrollY(window.scrollY);
+            }
+        };
 
+        window.addEventListener("cartUpdated", handleCartUpdate);
+        return () => window.removeEventListener("cartUpdated", handleCartUpdate);
+    }, []);
     if (isAdminPage) {
         return <>{children}</>;
     }

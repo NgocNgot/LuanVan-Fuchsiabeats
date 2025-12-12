@@ -123,7 +123,7 @@ export default function ZoneFormModal({ open, onClose, onSave, zoneToEdit, stage
                                 value={selectedEventId}
                                 label="Thuộc Sự Kiện"
                                 onChange={(e) => handleEventChange(e.target.value)}
-                                disabled={!formData.stage} // Disable nếu chưa có Stage (thường là luôn có)
+                                disabled={!formData.stage}
                             >
                                 <MenuItem value=""><em>-- Chọn sự kiện --</em></MenuItem>
                                 {filteredModalEvents.map(e => <MenuItem key={e._id} value={e._id}>{e.name}</MenuItem>)}
@@ -151,7 +151,7 @@ export default function ZoneFormModal({ open, onClose, onSave, zoneToEdit, stage
                         <TextField size="small" type="color" label="Màu sắc" fullWidth value={formData.color} onChange={(e) => setFormData({ ...formData, color: e.target.value })} />
                     </Grid>
                     <Grid size={12}>
-                        <TextField label="Quyền lợi (Benefits)" fullWidth multiline rows={2} value={formData.benefits} onChange={(e) => setFormData({ ...formData, benefits: e.target.value })} />
+                        <TextField label="Quyền lợi" fullWidth multiline rows={2} value={formData.benefits} onChange={(e) => setFormData({ ...formData, benefits: e.target.value })} />
                     </Grid>
                 </Grid>
             </DialogContent>

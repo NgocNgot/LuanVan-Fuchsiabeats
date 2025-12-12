@@ -91,9 +91,6 @@ function SeatMesh({
     const [isHovered, setIsHovered] = useState(false);
     const meshRef = useRef<THREE.Mesh>(null!);
     const seatData = eventSeat.seat as Seat;
-    //const zoneData = seatData.zone;
-
-    // Lấy tọa độ từ DB
     const position: [number, number, number] = [
         seatData.position.x,
         seatData.position.y,
@@ -101,12 +98,14 @@ function SeatMesh({
     ];
 
     const color = useMemo(() => {
-        if (isBooked) return "#6b7280";
         if (isSelected) return "#C26C85";
         if (isHovered) return "#fbcfe8";
         return zone?.color || "#ffffff";
-    }, [isBooked, isSelected, isHovered, zone]);
-
+    }, [isSelected, isHovered, zone]);
+    const opacity = useMemo(() => {
+        if (isSelected || isHovered || isBooked) return 1;
+        return 0.3;
+    }, [isBooked, isSelected, isHovered]);
     const handleClick = (e: any) => {
         e.stopPropagation();
         if (!isBooked) {
@@ -145,7 +144,7 @@ function SeatMesh({
             onPointerOut={handlePointerOut}
             castShadow
         >
-            <meshStandardMaterial color={color} metalness={0.3} roughness={0.5} />
+            <meshStandardMaterial color={color} metalness={0.3} roughness={0.5} transparent={true} opacity={opacity} />
         </Cylinder>
     );
 }
@@ -334,6 +333,12 @@ export default function Stage3DViewer({
         return new Set(selectedEventSeats.map((es) => es._id));
     }, [selectedEventSeats]);
 
+    const fillPercentage = useMemo(() => {
+        if (!eventSeats || eventSeats.length === 0) return 0;
+        const bookedCount = eventSeats.filter(es => es.isBooked).length;
+        return Math.round((bookedCount / eventSeats.length) * 100);
+    }, [eventSeats]);
+
     const handleCameraMoveEnd = () => {
         setCameraTarget(null);
     };
@@ -365,19 +370,15 @@ export default function Stage3DViewer({
                     top: 10,
                     left: 10,
                     zIndex: 10,
-                    display: "flex",
-                    gap: 2,
-                    backgroundColor: "rgba(0,0,0,0.3)",
-                    padding: "8px",
-                    borderRadius: "4px",
+                    backgroundColor: "rgba(0,0,0,0.5)",
+                    padding: "8px 12px",
+                    borderRadius: "6px",
+                    backdropFilter: "blur(4px)"
                 }}
             >
-                <div className="flex items-center gap-1 text-white text-xs">
-                    <div className="w-3 h-3 rounded-full bg-[#C26C85]" /> Đang chọn
-                </div>
-                <div className="flex items-center gap-1 text-white text-xs">
-                    <div className="w-3 h-3 rounded-full bg-gray-500" /> Đã đặt
-                </div>
+                <Typography variant="body2" sx={{ color: "white", fontWeight: "bold" }}>
+                    Sân khấu đầy {fillPercentage}%
+                </Typography>
             </Box>
 
             {/* Tooltip */}
@@ -399,26 +400,39 @@ export default function Stage3DViewer({
                             flexDirection: 'column',
                             gap: 1
                         }}
-                    //className="flex gap-6"
                     >
-                        <div className="flex justify-between items-start gap-4">
-                            <Typography variant="body2">
-                                [{currentZone.name}]
-                                <span style={{ fontWeight: 'bold' }}>
-                                    {(infoSeat.seat as Seat)?.seatNumber}
-                                </span>
-                            </Typography>
-                            <Typography variant="body2" fontWeight="bold" className="text-dark-pink">
-                                {currentZone.price?.toLocaleString("vi-VN")} VND
-                            </Typography>
-
-                        </div>
-                        {(currentZone as any).benefits && (
-                            <Typography variant="caption" sx={{ color: '#d1d5db', fontSize: '0.75rem', lineHeight: 1.4 }}>
-                                <span style={{ fontWeight: 600 }} className="pt-1 mt-1">Quyền lợi:</span> {(currentZone as any).benefits}
-                            </Typography>
+                        {infoSeat.isBooked ? (
+                            <div className="flex flex-col gap-1">
+                                <Typography variant="body2">
+                                    [{currentZone.name}]
+                                    <span style={{ fontWeight: 'bold', marginLeft: '4px' }}>
+                                        {(infoSeat.seat as Seat)?.seatNumber}
+                                    </span>
+                                </Typography>
+                                <Typography variant="body2" sx={{ color: '#ff6b6b', fontWeight: 'bold' }}>
+                                    Ghế đã được đặt
+                                </Typography>
+                            </div>
+                        ) : (
+                            <>
+                                <div className="flex justify-between items-start gap-4">
+                                    <Typography variant="body2">
+                                        [{currentZone.name}]
+                                        <span style={{ fontWeight: 'bold' }}>
+                                            {(infoSeat.seat as Seat)?.seatNumber}
+                                        </span>
+                                    </Typography>
+                                    <Typography variant="body2" fontWeight="bold" className="text-dark-pink">
+                                        {currentZone.price?.toLocaleString("vi-VN")} VND
+                                    </Typography>
+                                </div>
+                                {(currentZone as any).benefits && (
+                                    <Typography variant="caption" sx={{ color: '#d1d5db', fontSize: '0.75rem', lineHeight: 1.4 }}>
+                                        <span style={{ fontWeight: 600 }} className="pt-1 mt-1">Quyền lợi:</span> {(currentZone as any).benefits}
+                                    </Typography>
+                                )}
+                            </>
                         )}
-
                     </Paper>
                 </Box>
             )}

@@ -375,6 +375,8 @@ export default function EventManagementPage() {
                             <MenuItem value="Đêm nhạc">Đêm nhạc</MenuItem>
                             <MenuItem value="Fanmeeting">Fan Meeting</MenuItem>
                             <MenuItem value="Fansite">Fansite</MenuItem>
+                            <MenuItem value="Kịch">Kịch</MenuItem>
+                            <MenuItem value="Lễ hội">Lễ hội</MenuItem>
                         </Select>
                     </FormControl>
                 </Grid>

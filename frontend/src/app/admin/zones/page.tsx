@@ -166,7 +166,7 @@ export default function ZoneManagementPage() {
             field: "price", headerAlign: 'center',
             align: 'center', headerName: "Giá", width: 122, renderCell: (p) => formatPrice(p.value)
         },
-        { field: "benefits", headerName: "Benefits", width: 380 },
+        { field: "benefits", headerName: "Quyền lợi", width: 380 },
         {
             field: "actions", headerName: "Hành động", headerAlign: 'center', align: 'center', width: 130, sortable: false, renderCell: (params) => (
                 <>
