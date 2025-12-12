@@ -83,10 +83,10 @@ export default function SliderManagementPage() {
         try {
             await deleteSlider(selectedSliderId, token);
             setSliders(sliders.filter((s) => s.slug !== selectedSliderId));
-            setSnackbar({ open: true, message: "Xóa thành công!", severity: 'success' });
+            setSnackbar({ open: true, message: "Xóa banner thành công!", severity: 'success' });
             loadInitialData();
         } catch (err: any) {
-            const defaultMsg = "Xóa thất bại.";
+            const defaultMsg = "Xóa banner thất bại.";
             setSnackbar({ open: true, message: (err.message || defaultMsg), severity: 'error' });
         } finally {
             setDeleteConfirmOpen(false);
@@ -117,12 +117,11 @@ export default function SliderManagementPage() {
 
         try {
             if (editingSlider) {
-                // CẬP NHẬT: Dùng slug để update
                 await updateSlider(editingSlider.id, formData, token);
-                setSnackbar({ open: true, message: "Cập nhật slider thành công!", severity: 'success' });
+                setSnackbar({ open: true, message: "Cập nhật banner thành công!", severity: 'success' });
             } else {
                 await createSlider(formData, token);
-                setSnackbar({ open: true, message: "Thêm slider thành công!", severity: 'success' });
+                setSnackbar({ open: true, message: "Thêm banner thành công!", severity: 'success' });
             }
             loadInitialData();
             handleCloseModal();
@@ -140,7 +139,7 @@ export default function SliderManagementPage() {
         });
     }, [sliders, searchText]);
 
-    // Columns cho DataGrid
+
     const columns: GridColDef[] = [
         {
             field: "image",
@@ -171,17 +170,15 @@ export default function SliderManagementPage() {
             flex: 1,
             minWidth: 150,
         },
-        // XÓA: Cột đếm sản phẩm
         {
             field: "actions",
             headerName: "Hành Động",
-            minWidth: 120, // Giảm độ rộng
+            minWidth: 120,
             sortable: false,
             align: "center",
             headerAlign: "center",
             renderCell: (params: GridRenderCellParams) => (
                 <Box>
-                    {/* XÓA: Nút xem */}
                     <Tooltip title="Chỉnh sửa">
                         <span>
                             <IconButton onClick={() => handleEditClick(params.row as Slider)} disabled={!hasPermission}>
@@ -191,7 +188,6 @@ export default function SliderManagementPage() {
                     </Tooltip>
                     <Tooltip title="Xóa">
                         <span>
-                            {/* CẬP NHẬT: Dùng params.row.slug */}
                             <IconButton onClick={() => handleDeleteClick(params.row.id)} color="error" disabled={!hasPermission}>
                                 <Delete fontSize="small" />
                             </IconButton>
@@ -218,7 +214,7 @@ export default function SliderManagementPage() {
         <div>
             <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 3 }}>
                 <Typography variant="h5" component="h1" fontWeight="bold">
-                    QUẢN LÝ SLIDER (HEADERS)
+                    QUẢN LÝ BANNER
                 </Typography>
                 <Button
                     variant="contained"
@@ -226,14 +222,14 @@ export default function SliderManagementPage() {
                     onClick={handleAddNewClick}
                     disabled={!hasPermission}
                 >
-                    Thêm Slider
+                    Thêm Banner
                 </Button>
             </Box>
 
             {/* Toolbar */}
             <Box sx={{ mb: 2 }}>
                 <TextField
-                    label="Tìm kiếm slider (tiêu đề, slug)..."
+                    label="Tìm kiếm banner (tiêu đề, slug)..."
                     variant="outlined"
                     size="small"
                     value={searchText}
@@ -266,7 +262,7 @@ export default function SliderManagementPage() {
 
             {/* Delete Confirmation Dialog */}
             <Dialog open={deleteConfirmOpen} onClose={() => setDeleteConfirmOpen(false)}>
-                <DialogTitle>Xác nhận xoá slider?</DialogTitle>
+                <DialogTitle>Xác nhận xoá banner?</DialogTitle>
                 <DialogContent>
                     <DialogContentText>
                         Hành động này không thể hoàn tác. Bạn có chắc chắn muốn xoá?
@@ -287,10 +283,6 @@ export default function SliderManagementPage() {
                 onSave={handleSaveSlider}
                 sliderToEdit={editingSlider}
             />
-
-            {/* XÓA: View Details Modal */}
-
-            {/* Snackbar */}
             <Snackbar
                 open={snackbar.open}
                 autoHideDuration={6000}

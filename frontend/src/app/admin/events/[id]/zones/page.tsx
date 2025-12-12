@@ -55,7 +55,7 @@ const StageModelRenderer = ({ config }: { config: any }) => {
 
 // Render Ghế
 const SeatMesh = ({ seat, color, isSelected, isBooked, onClick }: any) => {
-    const posY = isSelected ? 0.3 : 0.1;
+    const posY = isSelected ? 0.8 : 0.1;
     let opacity = 0.9;
     if (isBooked) opacity = 0.6;
     if (isSelected) opacity = 1;
@@ -70,7 +70,7 @@ const SeatMesh = ({ seat, color, isSelected, isBooked, onClick }: any) => {
                 transparent
                 opacity={opacity}
                 emissive={isSelected ? color : "#000"}
-                emissiveIntensity={isSelected ? 0.5 : 0}
+                emissiveIntensity={isSelected ? 1 : 0}
             />
         </mesh>
     );
@@ -182,8 +182,22 @@ export default function EventZoneMapperPage() {
         try {
             setIsCreatingZone(true);
             const stageId = typeof event.stage === 'object' ? event.stage._id : event.stage;
-            const randomColor = "#" + Math.floor(Math.random() * 16777215).toString(16);
-
+            // Danh sách các màu cơ bản
+            const palette = [
+                "#FF0000",
+                "#0000FF",
+                "#00AA00",
+                "#FFA500",
+                "#FFD700",
+                "#800080",
+                "#00FFFF",
+                "#FF00FF",
+                "#FF1493",
+                "#4169E1",
+                "#FF4500",
+                "#32CD32",
+            ];
+            const randomColor = palette[Math.floor(Math.random() * palette.length)];
             const res = await createZone({
                 name: newZoneName,
                 stage: stageId,

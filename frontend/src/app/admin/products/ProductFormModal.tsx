@@ -424,7 +424,7 @@ const ProductFormModal: React.FC<ProductFormModalProps> = ({
                     <Grid size={{ xs: 12, sm: 3 }}>
                         <TextField
                             name="format"
-                            label="Định dạng (vd: Đĩa CD, Vinyl)"
+                            label="Định dạng (vd: Đĩa CD, Đĩa Than)"
                             value={formData.format}
                             onChange={handleChange}
                             fullWidth

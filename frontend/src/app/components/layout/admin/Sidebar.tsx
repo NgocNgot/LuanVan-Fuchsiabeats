@@ -30,24 +30,24 @@ import {
 } from '@mui/icons-material';
 
 const sidebarItems = [
-    { text: 'Dashboard', href: '/admin', icon: <BarChartIcon /> },
+    { text: 'Thống kê', href: '/admin', icon: <BarChartIcon /> },
     {
-        text: 'Catalog', icon: <CategoryIcon />, children: [
-            { text: 'Products', href: '/admin/products', icon: <LibraryMusicIcon /> },
-            { text: 'Categories', href: '/admin/categories', icon: <CategoryIcon /> },
-            { text: 'Artists', href: '/admin/artists', icon: <MicExternalOnIcon /> },
-            { text: 'Events', href: '/admin/events', icon: <CelebrationIcon /> },
-            { text: 'Stages', href: '/admin/stages', icon: <ExtensionIcon /> },
-            { text: 'Zones', href: '/admin/zones', icon: <SpaceDashboardIcon /> },
-            { text: 'Vouchers', href: '/admin/vouchers', icon: <ConfirmationNumberIcon /> },
+        text: 'Quản lý', icon: <CategoryIcon />, children: [
+            { text: 'Sản phẩm', href: '/admin/products', icon: <LibraryMusicIcon /> },
+            { text: 'Danh mục', href: '/admin/categories', icon: <CategoryIcon /> },
+            { text: 'Nghệ sĩ', href: '/admin/artists', icon: <MicExternalOnIcon /> },
+            { text: 'Sự kiện', href: '/admin/events', icon: <CelebrationIcon /> },
+            { text: 'Sân khấu', href: '/admin/stages', icon: <ExtensionIcon /> },
+            { text: 'Khu vực', href: '/admin/zones', icon: <SpaceDashboardIcon /> },
+            { text: 'Khuyến mãi', href: '/admin/vouchers', icon: <ConfirmationNumberIcon /> },
         ]
     },
-    { text: 'Customers', href: '/admin/customers', icon: <GroupIcon /> },
-    { text: 'Orders', href: '/admin/orders', icon: <ReceiptLongIcon /> },
-    { text: 'Tickets', href: '/admin/tickets', icon: <LocalActivityIcon /> },
-    { text: 'Bookings', href: '/admin/bookings', icon: <ReceiptIcon /> },
-    { text: 'Our Staff', href: '/admin/staff', icon: <AdminPanelSettingsIcon /> },
-    { text: 'Headers', href: '/admin/headers', icon: <SettingsIcon /> },
+    { text: 'Khách hàng', href: '/admin/customers', icon: <GroupIcon /> },
+    { text: 'Đơn hàng', href: '/admin/orders', icon: <ReceiptLongIcon /> },
+    { text: 'Vé', href: '/admin/tickets', icon: <LocalActivityIcon /> },
+    { text: 'Đặt vé', href: '/admin/bookings', icon: <ReceiptIcon /> },
+    { text: 'Nhân viên', href: '/admin/staff', icon: <AdminPanelSettingsIcon /> },
+    { text: 'Banner', href: '/admin/headers', icon: <SettingsIcon /> },
 ];
 
 const EXPANDED_WIDTH = 220;
@@ -209,7 +209,7 @@ export default function Sidebar() {
                     onClick={handleOut}
                     sx={{ py: 0.8 }}
                 >
-                    {!collapsed ? "Exit" : <LogoutIcon />}
+                    {!collapsed ? "Thoát" : <LogoutIcon />}
                 </Button>
 
             </Box>

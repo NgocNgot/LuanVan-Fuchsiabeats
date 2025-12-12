@@ -54,6 +54,7 @@ export default function OrderPage() {
     const [stripeObj, setStripeObj] = useState<{ stripe: any, elements: any } | null>(null);
     const [isProcessing, setIsProcessing] = useState(false);
     const [message, setMessage] = useState<string | null>(null);
+    const [messageType, setMessageType] = useState<"error" | "warning" | "success" | "info">("error");
 
     const [orderItems, setOrderItems] = useState<OrderItemDisplay[]>([]);
     const [clientSecret, setClientSecret] = useState("");
@@ -84,7 +85,7 @@ export default function OrderPage() {
         try {
             const data = await getAddresses(token);
             setAddresses(data);
-            if (!selectedAddressId) { // Chỉ tự động chọn nếu chưa có địa chỉ nào được chọn
+            if (!selectedAddressId) {
                 const defaultAddress = data.find(addr => addr.isDefault);
                 if (defaultAddress) {
                     setSelectedAddressId(defaultAddress._id);
@@ -137,7 +138,7 @@ export default function OrderPage() {
 
     useEffect(() => {
         if (orderItems.length > 0) {
-            setMessage(null); // Xóa lỗi thanh toán cũ (nếu có)
+            setMessage(null);
 
             const itemsPayload = orderItems.map((item: any) => ({ id: item.id, quantity: item.quantity }));
 
@@ -148,6 +149,7 @@ export default function OrderPage() {
                 .catch(err => {
                     console.error("Lỗi khi tạo Payment Intent:", err);
                     setMessage("Lỗi khi tạo phiên thanh toán. Vui lòng thử lại.");
+                    setMessageType("warning");
                     if (appliedVoucher) {
                         setVoucherError("Voucher không hợp lệ hoặc đã hết hạn. Đã tự động gỡ.");
                         setAppliedVoucher(null);
@@ -156,19 +158,17 @@ export default function OrderPage() {
                 })
                 .finally(() => {
 
-                    setLoading(false); // Đánh dấu trang load xong
+                    setLoading(false);
                 });
         }
-    }, [orderItems, appliedVoucher]); // Phụ thuộc vào `appliedVoucher`
+    }, [orderItems, appliedVoucher]);
 
 
-    // ✅ HÀM ÁP DỤNG VOUCHER
     const handleApplyVoucher = async () => {
         if (!voucherInput) return;
         setIsApplyingVoucher(true);
         setVoucherError(null);
         try {
-            // Tổng tiền trc khi giảm = subtotal + shipping
             const orderAmount = subtotal + shipping;
             const data = await applyVoucherAPI(voucherInput, orderAmount);
             setAppliedVoucher(data);
@@ -181,7 +181,6 @@ export default function OrderPage() {
         }
     };
 
-    // ✅ HÀM GỠ VOUCHER
     const handleRemoveVoucher = () => {
         setAppliedVoucher(null);
         setVoucherInput("");
@@ -196,10 +195,12 @@ export default function OrderPage() {
     const handlePaymentSubmit = async () => {
         if (!stripeObj || !stripeObj.stripe || !stripeObj.elements) {
             setMessage("Hệ thống thanh toán chưa sẵn sàng, vui lòng thử lại sau.");
+            setMessageType("warning");
             return;
         }
         if (!selectedAddressId) {
             setMessage("Vui lòng chọn địa chỉ nhận hàng.");
+            setMessageType("warning");
             return;
         }
 
@@ -214,13 +215,14 @@ export default function OrderPage() {
 
         if (error) {
             setMessage(error.message || "Đã xảy ra lỗi không mong muốn.");
+            setMessageType("error");
             setIsProcessing(false);
             return;
         }
 
         if (paymentIntent && paymentIntent.status === "succeeded") {
             setMessage("Thanh toán thành công! Đang tạo đơn hàng...");
-
+            setMessageType("success");
             try {
                 const token = Cookies.get("token");
                 if (!token || !user) throw new Error("Vui lòng đăng nhập lại.");
@@ -231,7 +233,7 @@ export default function OrderPage() {
                     items: orderItems,
                     shippingAddressId: selectedAddressId,
                     paymentIntentId: paymentIntent.id,
-                    voucherId: appliedVoucher?.voucherId, // Gửi ID của voucher
+                    voucherId: appliedVoucher?.voucherId,
                     discountAmount: appliedVoucher?.discount,
                 });
 
@@ -240,11 +242,13 @@ export default function OrderPage() {
                 router.push(`/order/success?order_id=${order._id}`);
             } catch (err: any) {
                 setMessage(err.message || "Lỗi khi tạo đơn hàng.");
+                setMessageType("error");
             } finally {
                 setIsProcessing(false);
             }
         } else {
             setMessage("Thanh toán không thành công. Vui lòng thử lại.");
+            setMessageType("error");
             setIsProcessing(false);
         }
     };
@@ -254,9 +258,7 @@ export default function OrderPage() {
             <Breadcrumb items={[{ name: "Giỏ hàng", href: "/cart" }, { name: "Đặt hàng", href: "/order" }]} />
 
             <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 py-5">
-                {/* LEFT - THÔNG TIN GIAO HÀNG & THANH TOÁN */}
                 <div className="lg:col-span-3 space-y-8">
-                    { /* ĐỊA CHỈ GIAO HÀNG */}
                     <div className="p-6 rounded-lg shadow-sm">
                         <div className="flex justify-between items-start mb-2">
                             <h2 className="text-xl font-semibold mb-4">Địa chỉ nhận hàng</h2>
@@ -397,12 +399,11 @@ export default function OrderPage() {
                                 <CheckoutForm onReady={setStripeObj} />
                             </Elements>
                         )}
-                        {message && <Alert severity="error" sx={{ mt: 2 }}>{message}</Alert>}
+                        {message && <Alert severity={messageType} sx={{ mt: 2 }}>{message}</Alert>}
                     </div>
 
                 </div>
 
-                {/* RIGHT - THÔNG TIN ĐƠN HÀNG */}
                 <div className="lg:col-span-2">
                     <div className="p-6 rounded-lg shadow-sm sticky top-24">
                         <div className="flex justify-between items-start mb-4 border-b pb-2 border-gray-300">

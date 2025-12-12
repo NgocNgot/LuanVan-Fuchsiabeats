@@ -29,8 +29,7 @@ import { useQRCode } from "next-qrcode";
 const TICKET_TABS = [
     { label: "Tất cả", value: "ALL" },
     { label: "Sắp diễn ra", value: "UPCOMING" },
-    { label: "Đã diễn ra", value: "PAST" },
-    { label: "Đã hủy", value: "CANCELLED" },
+    { label: "Đã diễn ra", value: "PAST" }
 ];
 
 function TicketDetailModal({ ticket, customerName, zone, onClose }: {
@@ -97,7 +96,6 @@ function TicketCard({ ticket, zone, onClick }: { ticket: Ticket, zone?: Zone, on
     const eventTime = new Date(event.time);
     const isPastEvent = eventTime < new Date();
     const getBadgeColor = () => {
-        if (booking.status === "Cancelled" || booking.status === "Failed") return "bg-rose-600";
         if (booking.status === "Succeeded") {
             return isPastEvent ? "bg-amber-400" : "bg-emerald-600";
         }
@@ -105,7 +103,6 @@ function TicketCard({ ticket, zone, onClick }: { ticket: Ticket, zone?: Zone, on
     };
 
     const getStatusLabel = () => {
-        if (booking.status === "Cancelled") return "Đã hủy";
         if (booking.status === "Failed") return "Thất bại";
         if (booking.status === "Succeeded") {
             return isPastEvent ? "Đã diễn ra" : "Sắp diễn ra";

@@ -14,7 +14,7 @@ const EventSchema = new mongoose.Schema(
         description: [String],
         eventType: {
             type: String,
-            enum: ["Concert", "Đêm nhạc", "Fanmeeting", "Fansite", "Kịch"],
+            enum: ["Concert", "Đêm nhạc", "Fanmeeting", "Fansite", "Kịch", "Lễ hội"],
             required: true
         },
         time: { type: Date },
