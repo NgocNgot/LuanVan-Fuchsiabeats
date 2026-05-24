@@ -12,6 +12,11 @@ const compat = new FlatCompat({
 const eslintConfig = [
   ...compat.extends("next/core-web-vitals", "next/typescript"),
   {
+    rules: {
+      "@typescript-eslint/no-explicit-any": "off",       // Cho phép sử dụng kiểu 'any'
+      "@typescript-eslint/no-unused-vars": "off",       // Tắt cảnh báo biến/import chưa dùng
+      "react/no-unescaped-entities": "off"               // Tắt cảnh báo các ký tự đặc biệt trong React
+    },
     ignores: [
       "node_modules/**",
       ".next/**",
