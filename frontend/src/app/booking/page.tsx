@@ -1,4 +1,3 @@
-// @/app/booking/page.tsx
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
@@ -46,6 +45,7 @@ export default function BookingPage() {
     const [stripeObj, setStripeObj] = useState<{ stripe: Stripe, elements: Elements } | null>(null);
     const [isProcessing, setIsProcessing] = useState(false);
     const [message, setMessage] = useState<string | null>(null);
+    const [messageType, setMessageType] = useState<"error" | "success" | "warning">("error");
 
     const [bookingItems, setBookingItems] = useState<EventSeat[]>([]);
     const [eventId, setEventId] = useState<string | null>(null);
@@ -99,6 +99,7 @@ export default function BookingPage() {
                 .catch(err => {
                     console.error("Lỗi khi tạo Payment Intent (Booking):", err);
                     setMessage(err.message || "Lỗi khi tạo phiên thanh toán. Vé có thể đã được đặt.");
+                    setMessageType("error");
                 })
                 .finally(() => {
                     setLoading(false);
@@ -114,6 +115,7 @@ export default function BookingPage() {
     const handlePaymentSubmit = async () => {
         if (!stripeObj || !stripeObj.stripe || !stripeObj.elements) {
             setMessage("Hệ thống thanh toán chưa sẵn sàng.");
+            setMessageType("warning");
             return;
         }
 
@@ -128,17 +130,17 @@ export default function BookingPage() {
 
         if (error) {
             setMessage(error.message || "Đã xảy ra lỗi không mong muốn.");
+            setMessageType("error");
             setIsProcessing(false);
             return;
         }
 
         if (paymentIntent && paymentIntent.status === "succeeded") {
             setMessage("Thanh toán thành công! Đang tạo đơn đặt vé...");
-
+            setMessageType("success");
             try {
                 const token = Cookies.get("token");
                 if (!token || !user) throw new Error("Vui lòng đăng nhập lại.");
-                // Giả sử bạn có hàm này
                 const customerId = await getCustomerIdFromToken(token);
 
                 const booking = await createBookingAPI({
@@ -151,10 +153,10 @@ export default function BookingPage() {
                 sessionStorage.removeItem("selectedSeats");
                 sessionStorage.removeItem("bookingEventId");
 
-                // TODO: Chuyển hướng đến trang thành công
                 router.push(`/booking/success?booking_id=${booking._id}`);
             } catch (err: any) {
                 setMessage(err.message || "Lỗi khi tạo đơn đặt vé.");
+                setMessageType("error");
             } finally {
                 setIsProcessing(false);
             }
@@ -184,7 +186,7 @@ export default function BookingPage() {
                                 <CheckoutForm onReady={setStripeObj} />
                             </Elements>
                         )}
-                        {message && <Alert severity="error" sx={{ mt: 2 }}>{message}</Alert>}
+                        {message && <Alert severity={messageType} sx={{ mt: 2 }}>{message}</Alert>}
                     </div>
 
                 </div>
