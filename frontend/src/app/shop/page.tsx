@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import clsx from "clsx";
@@ -12,10 +12,10 @@ import { VoucherList } from "@/app/components/layout/user/VoucherTicket";
 import ProductCard from "@/app/components/layout/user/ProductCard";
 import Breadcrumb from "../components/layout/user/Breadcrumb";
 
-import { Grid, Pagination } from "@mui/material";
+import { Grid, Pagination, CircularProgress } from "@mui/material";
 import ClearOutlinedIcon from '@mui/icons-material/ClearOutlined';
 
-export default function ShopPage() {
+function ShopContent() {
     const searchParams = useSearchParams();
     const router = useRouter();
     useEffect(() => {
@@ -228,5 +228,17 @@ export default function ShopPage() {
                 </Grid>
             </Grid>
         </div>
+    );
+}
+
+export default function ShopPage() {
+    return (
+        <Suspense fallback={
+            <div className="flex justify-center items-center min-h-[400px]">
+                <CircularProgress sx={{ color: "#C26C85" }} />
+            </div>
+        }>
+            <ShopContent />
+        </Suspense>
     );
 }
