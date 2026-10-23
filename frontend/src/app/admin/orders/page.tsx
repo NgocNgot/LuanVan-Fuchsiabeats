@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useEffect, useMemo, useRef, Suspense } from "react";
 import { useReactToPrint } from "react-to-print";
 import { useSearchParams } from "next/navigation";
 import Cookies from "js-cookie";
@@ -45,7 +45,7 @@ const getStatusColor = (status: string) => {
     }
 };
 
-export default function OrderManagementPage() {
+function OrderManagementContent() {
     // Data states
     const [orders, setOrders] = useState<Order[]>([]);
     const [isLoading, setIsLoading] = useState(true);
@@ -449,5 +449,17 @@ export default function OrderManagementPage() {
                 </Alert>
             </Snackbar>
         </div >
+    );
+}
+
+export default function OrderManagementPage() {
+    return (
+        <Suspense fallback={
+            <Box display="flex" justifyContent="center" alignItems="center" minHeight="400px">
+                <CircularProgress />
+            </Box>
+        }>
+            <OrderManagementContent />
+        </Suspense>
     );
 }

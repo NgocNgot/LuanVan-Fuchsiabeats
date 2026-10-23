@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useEffect, useMemo, useRef, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Cookies from "js-cookie";
 import axios from "axios";
@@ -16,7 +16,7 @@ import { Booking } from "@/types/Booking";
 import { getAllBookingsAPI } from "@/api/bookings";
 import BookingDetailModal, { BookingDetailModalHandle } from "./BookingDetailModal";
 
-export default function BookingManagementPage() {
+function BookingManagementContent() {
     const searchParams = useSearchParams();
     const token = Cookies.get("token");
 
@@ -259,5 +259,17 @@ export default function BookingManagementPage() {
                 </DialogActions>
             </Dialog>
         </Box>
+    );
+}
+
+export default function BookingManagementPage() {
+    return (
+        <Suspense fallback={
+            <Box display="flex" justifyContent="center" alignItems="center" minHeight="400px">
+                <CircularProgress />
+            </Box>
+        }>
+            <BookingManagementContent />
+        </Suspense>
     );
 }
