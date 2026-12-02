@@ -1,9 +1,10 @@
+import { API_BASE_URL } from "@/api/config";
+
 export async function apiFetch<T>(
   endpoint: string,
   options?: RequestInit
 ): Promise<T> {
-  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
-  const res = await fetch(`${baseUrl}${endpoint}`, options);
+  const res = await fetch(`${API_BASE_URL}${endpoint}`, options);
 
   if (!res.ok) {
     let errorMessage = `Failed to fetch ${endpoint}: ${res.status}`;
@@ -26,8 +27,6 @@ export async function apiMutate<T>(
   token: string,
   body?: unknown
 ): Promise<T> {
-  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
-
   const headers: HeadersInit = {
     "Content-Type": "application/json",
     Authorization: `Bearer ${token}`,
@@ -42,7 +41,7 @@ export async function apiMutate<T>(
     options.body = JSON.stringify(body);
   }
 
-  const res = await fetch(`${baseUrl}${endpoint}`, options);
+  const res = await fetch(`${API_BASE_URL}${endpoint}`, options);
 
   if (!res.ok) {
     let errorMessage = `Failed to ${method} ${endpoint}: ${res.status}`;

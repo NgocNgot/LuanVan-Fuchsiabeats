@@ -57,7 +57,7 @@ export default function RegisterModal({
         } else if (!validatePhone(phone)) {
             setError("Số điện thoại không hợp lệ");
             return;
-        } else if (!email.trim()) {
+        } else if (!email.trim() || !email.trim().split("@")[0]) {
             setError("Email không được để trống");
             return;
         } else if (!password) {
@@ -74,11 +74,15 @@ export default function RegisterModal({
             return;
         }
         try {
+            const trimmedEmail = email.trim();
+            const normalizedEmail = trimmedEmail.includes("@")
+                ? trimmedEmail
+                : `${trimmedEmail}@gmail.com`;
             await register({
-                name, phone, email: `${email}@gmail.com`, password, gender, birthdate,
+                name, phone, email: normalizedEmail, password, gender, birthdate,
             });
             await contextLogin({
-                email: `${email}@gmail.com`,
+                email: normalizedEmail,
                 password
             });
             console.log("Đăng ký và đăng nhập thành công");
@@ -198,11 +202,11 @@ export default function RegisterModal({
                                 }}
                                 InputProps={{
                                     sx: { borderRadius: "8px" },
-                                    endAdornment: (
+                                    endAdornment: !email.includes("@") ? (
                                         <InputAdornment position="end">
                                             @gmail.com
                                         </InputAdornment>
-                                    ),
+                                    ) : undefined,
                                 }}
                             />
 

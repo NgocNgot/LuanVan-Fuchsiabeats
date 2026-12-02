@@ -1,7 +1,9 @@
 import axios from "axios";
 import { Address, AddressPayload } from "../types/Address";
 
-const API_URL = "http://localhost:8000/api/addresses";
+import { API_BASE_URL } from "./config";
+
+const API_URL = `${API_BASE_URL}/api/addresses`;
 
 // Hàm helper để tạo header chứa token
 const createAuthHeaders = (token: string) => ({

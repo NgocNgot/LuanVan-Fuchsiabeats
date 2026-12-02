@@ -31,13 +31,24 @@ var ticketRouter = require('./routes/TicketRoute');
 var bookingRouter = require('./routes/BookingRoute');
 
 var app = express();
+app.set('trust proxy', 1);
 
 // view engine setup
 app.set('views', path.join(__dirname, 'views'));
 app.set('view engine', 'ejs');
 
+const allowedOrigins = (process.env.FRONTEND_URL || "http://localhost:3000")
+  .split(",")
+  .map((origin) => origin.trim().replace(/\/$/, ""))
+  .filter(Boolean);
+
 app.use(cors({
-  origin: process.env.FRONTEND_URL || "http://localhost:3000",
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin.replace(/\/$/, ""))) {
+      return callback(null, true);
+    }
+    return callback(new Error("Not allowed by CORS"));
+  },
   credentials: true
 }));
 
@@ -46,6 +57,10 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 app.use(cookieParser());
 app.use(express.static(path.join(__dirname, 'public')));
+
+app.get('/health', function (_req, res) {
+  res.status(200).json({ status: 'ok' });
+});
 
 app.use('/', indexRouter);
 app.use('/api/sliders', sliderRouter);
@@ -85,8 +100,16 @@ app.use(function (err, req, res, next) {
   res.locals.message = err.message;
   res.locals.error = req.app.get('env') === 'development' ? err : {};
 
+  const statusCode = err.message === 'Not allowed by CORS' ? 403 : (err.status || 500);
+
+  if (req.originalUrl.startsWith('/api') || err.message === 'Not allowed by CORS') {
+    return res.status(statusCode).json({
+      message: err.message || 'Internal Server Error'
+    });
+  }
+
   // render the error page
-  res.status(err.status || 500);
+  res.status(statusCode);
   res.render('error');
 });
 

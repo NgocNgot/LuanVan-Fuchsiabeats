@@ -109,7 +109,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
 
     return (
         <>
-            <div className="w-full h-[346px] flex flex-col bg-white rounded-2xl border border-gray-200 p-4 text-start">
+            <div className="w-full h-full min-h-[310px] sm:min-h-[346px] flex flex-col bg-white rounded-2xl border border-gray-200 p-3 sm:p-4 text-start">
                 <Link href={`/product/${product.slug}`} passHref>
                     {/* Ảnh */}
                     <motion.div
@@ -140,14 +140,14 @@ const ProductCard = ({ product }: ProductCardProps) => {
                         {product.price.toLocaleString("vi-VN")} VND
                     </p>
                     {/* Nút */}
-                    <div className="flex space-x-2 w-full">
+                    <div className="flex gap-1.5 sm:gap-2 w-full">
                         <motion.button
                             whileHover={{ scale: 1.05 }}
                             whileTap={{ scale: 0.9 }}
                             transition={{ type: "spring", stiffness: 300 }}
                             onClick={handleBuyNow}
                             disabled={product.stock === 0}
-                            className="bg-dark-pink hover:bg-rose-300 text-white font-medium py-2 px-4 rounded-full flex-grow transition-colors"
+                            className="bg-dark-pink hover:bg-rose-300 text-white text-xs sm:text-sm font-medium py-2 px-2.5 sm:px-4 rounded-full flex-1 min-w-0 whitespace-nowrap transition-colors cursor-pointer"
                         >
                             Mua ngay
                         </motion.button>
@@ -157,7 +157,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
                             onClick={handleAddToCart}
                             disabled={isAdding || product.stock === 0}
                             transition={{ type: "spring", stiffness: 300 }}
-                            className="border-2 border-dark-pink text-dark-pink py-2 px-4 hover:bg-rose-300 hover:border-rose-300 hover:text-white rounded-full transition-colors flex items-center justify-center"
+                            className="border-2 border-dark-pink text-dark-pink py-2 px-2.5 sm:px-3.5 hover:bg-rose-300 hover:border-rose-300 hover:text-white rounded-full transition-colors flex items-center justify-center flex-shrink-0 cursor-pointer"
                         >
                             <ShoppingCartRoundedIcon fontSize="small" />
                         </motion.button>

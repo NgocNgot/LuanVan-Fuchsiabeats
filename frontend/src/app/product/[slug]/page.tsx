@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, use } from "react";
+import { useEffect, useState, useRef, use } from "react";
 import { useRouter } from "next/navigation";
 import Cookies from "js-cookie";
 import { getProductBySlug, getRelatedProducts } from "@/api/products";
@@ -24,6 +24,48 @@ import KeyboardArrowRightIcon from '@mui/icons-material/KeyboardArrowRight';
 import ShoppingCartRoundedIcon from '@mui/icons-material/ShoppingCartRounded';
 import { Swiper, SwiperSlide } from "swiper/react";
 import "swiper/css";
+
+function SpotifyEmbed({ src }: { src: string }) {
+    const containerRef = useRef<HTMLDivElement | null>(null);
+    const [height, setHeight] = useState<number>(152);
+
+    useEffect(() => {
+        const el = containerRef.current;
+        if (!el) return;
+
+        const updateHeight = () => {
+            const width = el.clientWidth;
+            // Spotify's 152px album embed collapses its internal card below ~500px width,
+            // leaving blank space at the bottom; 80px is Spotify's exact compact bar height.
+            setHeight(width > 0 && width < 500 ? 80 : 152);
+        };
+
+        updateHeight();
+        const observer = new ResizeObserver(updateHeight);
+        observer.observe(el);
+
+        return () => {
+            observer.disconnect();
+        };
+    }, []);
+
+    return (
+        <div ref={containerRef} className="w-full">
+            <iframe
+                data-testid="embed-iframe"
+                src={src}
+                width="100%"
+                height={height}
+                frameBorder="0"
+                allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                allowFullScreen
+                loading="lazy"
+                style={{ height: `${height}px` }}
+                className="block w-full"
+            />
+        </div>
+    );
+}
 
 export default function ProductDetailPage({ params }: { params: Promise<{ slug: string }> }) {
     const router = useRouter();
@@ -143,7 +185,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
     };
 
     return (
-        <div className="container mx-auto px-10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 pb-10">
             <Breadcrumb items={breadcrumbItems} />
             <Grid container>
                 <Grid size={{ xs: 12, md: 6 }}>
@@ -152,10 +194,10 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
                         productName={product.name}
                     />
                 </Grid>
-                <Grid size={{ xs: 12, md: 6 }} sx={{ paddingLeft: "20px" }}>
+                <Grid size={{ xs: 12, md: 6 }} sx={{ pl: { xs: 0, md: 4 }, pt: { xs: 3, md: 0 } }}>
                     <Stack spacing={1}>
-                        <h1 className="text-3xl font-bold uppercase text-gray-800">{shouldShowArtist && `${product.artist.name} - `}{product.name}</h1>
-                        <p className="text-3xl text-dark-pink font-bold">
+                        <h1 className="text-2xl sm:text-3xl font-bold uppercase text-gray-800">{shouldShowArtist && `${product.artist.name} - `}{product.name}</h1>
+                        <p className="text-2xl sm:text-3xl text-dark-pink font-bold">
                             {product.price.toLocaleString("vi-VN")} VND
                         </p>
 
@@ -189,14 +231,14 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
                                 </button>
                             </div>
                         </div>
-                        <div className="flex gap-3 font-medium">
+                        <div className="flex flex-col sm:flex-row gap-3 font-medium">
                             <motion.button
                                 whileHover={{ scale: 1.05 }}
                                 whileTap={{ scale: 0.9 }}
                                 transition={{ type: "spring", stiffness: 300 }}
                                 onClick={handleBuyNow}
                                 disabled={product.stock === 0}
-                                className="bg-dark-pink text-white px-10 py-2 rounded-full hover:bg-rose-300">
+                                className="bg-dark-pink text-white px-6 sm:px-8 lg:px-10 py-2.5 rounded-full hover:bg-rose-300 whitespace-nowrap justify-center cursor-pointer">
                                 MUA NGAY
                             </motion.button>
                             <motion.button
@@ -205,9 +247,9 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
                                 transition={{ type: "spring", stiffness: 300 }}
                                 onClick={handleAddToCart}
                                 disabled={isAdding || product.stock === 0}
-                                className="flex items-center text-dark-pink border-2 border-dark-pink px-6 py-2 rounded-full hover:bg-rose-300 hover:border-rose-300 hover:text-white"
+                                className="flex items-center justify-center text-dark-pink border-2 border-dark-pink px-6 py-2 rounded-full hover:bg-rose-300 hover:border-rose-300 hover:text-white whitespace-nowrap cursor-pointer"
                             >
-                                <ShoppingCartRoundedIcon className="ml-[-8px] mr-1" />
+                                <ShoppingCartRoundedIcon className="mr-1.5" fontSize="small" />
                                 {isAdding ? "ĐANG THÊM..." : "THÊM VÀO GIỎ HÀNG"}
                             </motion.button>
 
@@ -245,7 +287,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
                                 <h2 className="text-base text-gray-700 font-bold mb-3 border-b-2 border-dark-pink inline-block">
                                     Tracklist
                                 </h2>
-                                <ol className="columns-2 text-gray-800 space-y-2">
+                                <ol className="columns-1 sm:columns-2 text-gray-800 space-y-2">
                                     {product.detail.trackList.map((track: string, idx: number) => (
                                         <li key={idx} className="break-inside-avoid flex items-start text-sm">
                                             <span className="mr-1 text-gray-800">{idx + 1}.</span>
@@ -256,20 +298,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
                             </div>
                         )}
                         {product.detail?.spotifyEmbed && (
-                            <div>
-                                <iframe
-                                    data-testid="embed-iframe"
-                                    style={{ borderRadius: "12px" }}
-                                    src={product.detail.spotifyEmbed}
-                                    width="100%"
-                                    height="152"
-                                    frameBorder="0"
-                                    allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-                                    allowFullScreen
-                                    loading="lazy"
-                                    className="shadow-lg"
-                                />
-                            </div>
+                            <SpotifyEmbed src={product.detail.spotifyEmbed} />
                         )}
                         {product.detail?.youtubeVideo && (
                             <div className="mb-8">
@@ -291,33 +320,35 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
                 </Grid>
             </Grid>
             <div className="pt-10">
-                <div className="flex items-center gap-4 w-full">
-                    <p className="text-start text-gray-800 font-rowdies text-3xl whitespace-nowrap">
+                <div className="flex items-center justify-between gap-2 sm:gap-4 w-full">
+                    <p className="text-start text-gray-800 font-rowdies text-lg sm:text-2xl md:text-3xl whitespace-nowrap">
                         Sản phẩm liên quan
                     </p>
-                    <div className="flex-1 h-[3px] bg-gradient-to-r from-gray-800 via-[#C26C85] to-[#C26C85] rounded-full" />
+                    <div className="hidden sm:block flex-1 min-w-[16px] h-[3px] bg-gradient-to-r from-gray-800 via-[#C26C85] to-[#C26C85] rounded-full" />
                     <motion.button
                         whileHover={{ scale: 1.05 }}
                         whileTap={{ scale: 0.9 }}
                         transition={{ type: "spring", stiffness: 300 }}
                         onClick={() => router.push(`/shop?categoryName=${product.category?.name}`)}
-                        className="border-2 border-dark-pink text-medium hover:bg-rose-300 hover:border-rose-300 hover:text-white text-dark-pink py-2 px-6 pr-3 rounded-full transition-colors"
+                        className="border-2 border-dark-pink text-xs sm:text-base hover:bg-rose-300 hover:border-rose-300 hover:text-white text-dark-pink py-1.5 sm:py-2 px-3 sm:px-6 pr-2 sm:pr-3 rounded-full transition-colors whitespace-nowrap flex-shrink-0 cursor-pointer"
                     >
-                        Xem thêm <KeyboardArrowRightIcon />
+                        Xem thêm <KeyboardArrowRightIcon fontSize="small" />
                     </motion.button>
                 </div>
-                <div className="container mt-4">
+                <div className="mt-4">
                     <Swiper
                         spaceBetween={16}
-                        slidesPerView={1}
+                        slidesPerView={1.2}
                         loop={true}
                         breakpoints={{
+                            480: { slidesPerView: 1.8 },
                             640: { slidesPerView: 2 },
+                            768: { slidesPerView: 3 },
                             1024: { slidesPerView: 5 },
                         }}
                     >
                         {relatedProducts.map((item) => (
-                            <SwiperSlide key={item.id} className="grid grid-cols-5 gap-4">
+                            <SwiperSlide key={item.id} className="h-auto">
                                 <ProductCard product={item} />
                             </SwiperSlide>
                         ))}

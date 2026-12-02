@@ -54,8 +54,29 @@ export default function Navbar({ onLoginClick }: NavbarProps) {
     const [cartItemCount, setCartItemCount] = useState(0);
     const [isCartOpen, setIsCartOpen] = useState(false);
     const [cartItems, setCartItems] = useState<CartItemDisplay[]>([]);
-    const cartAnchorRef = useRef<HTMLDivElement | null>(null);
     const popoverTimerRef = useRef<NodeJS.Timeout | null>(null);
+    const closeCartTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+    const handleCartMouseEnter = () => {
+        if (closeCartTimerRef.current) {
+            clearTimeout(closeCartTimerRef.current);
+            closeCartTimerRef.current = null;
+        }
+        if (popoverTimerRef.current) {
+            clearTimeout(popoverTimerRef.current);
+            popoverTimerRef.current = null;
+        }
+        setIsCartOpen(true);
+    };
+
+    const handleCartMouseLeave = () => {
+        if (closeCartTimerRef.current) {
+            clearTimeout(closeCartTimerRef.current);
+        }
+        closeCartTimerRef.current = setTimeout(() => {
+            setIsCartOpen(false);
+        }, 150);
+    };
     const [isNotifyPopoverOpen, setIsNotifyPopoverOpen] = useState(false);
     const notifyAnchorRef = useRef<HTMLButtonElement | null>(null);
     const [notifications, setNotifications] = useState<Notification[]>([]);
@@ -145,6 +166,8 @@ export default function Navbar({ onLoginClick }: NavbarProps) {
 
         return () => {
             window.removeEventListener('cartUpdated', handleCartUpdate);
+            if (popoverTimerRef.current) clearTimeout(popoverTimerRef.current);
+            if (closeCartTimerRef.current) clearTimeout(closeCartTimerRef.current);
         };
     }, [user, isLoading]);
 
@@ -161,36 +184,44 @@ export default function Navbar({ onLoginClick }: NavbarProps) {
     ];
 
     return (
-        <div className="flex flex-wrap justify-between items-center p-2 px-4 md:px-10 bg-white text-base text-gray-800 relative z-50 gap-2">
-            <div className="flex items-center gap-2">
-                <IconButton
-                    onClick={() => setMobileMenuOpen(true)}
-                    edge="start"
-                    sx={{ color: '#C26C85', mr: -1, display: { xs: 'flex', md: 'none' } }}
-                >
-                    <MenuIcon sx={{ fontSize: 28 }} />
-                </IconButton>
+        <nav className="bg-white text-base text-gray-800 w-full relative z-50">
+            <div className="max-w-[1440px] mx-auto px-4 md:px-6 lg:px-10 py-2 flex items-center justify-between gap-2 md:gap-3 lg:gap-6">
+                <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
+                    <div className="md:hidden">
+                        <IconButton
+                            onClick={() => setMobileMenuOpen(true)}
+                            edge="start"
+                            aria-label="Mở menu"
+                            sx={{ color: '#C26C85' }}
+                        >
+                            <MenuIcon sx={{ fontSize: { xs: 26, sm: 28 } }} />
+                        </IconButton>
+                    </div>
 
-                {/* Logo */}
-                <Link href="/" className="relative h-12 w-32 md:h-16 md:w-40 flex-shrink-0">
-                    <Image
-                        src="https://pub-394a1c2da0f349e4b438d23154bd1c47.r2.dev/Logo.png"
-                        alt="Logo"
-                        fill
-                        className="object-contain"
-                    />
-                </Link>
-            </div>
-
-            <div className="hidden md:flex items-center gap-10">
-                {navLinks.map((link) => (
-                    <Link key={link.href} className="hover:text-rose-300 whitespace-nowrap font-medium" href={link.href}>
-                        {link.label}
+                    {/* Logo */}
+                    <Link href="/" className="relative h-11 w-28 sm:h-12 sm:w-32 lg:h-14 lg:w-36 xl:h-16 xl:w-40 flex-shrink-0">
+                        <Image
+                            src="https://pub-394a1c2da0f349e4b438d23154bd1c47.r2.dev/Logo.png"
+                            alt="Logo"
+                            fill
+                            sizes="(max-width: 640px) 112px, (max-width: 1024px) 128px, 160px"
+                            className="object-contain"
+                            priority
+                        />
                     </Link>
-                ))}
-            </div>
+                </div>
 
-            <div className="flex-1 max-w-xs min-w-[150px]">
+                {/* Desktop & Tablet Nav Links */}
+                <div className="hidden md:flex items-center md:gap-4 lg:gap-8 xl:gap-10">
+                    {navLinks.map((link) => (
+                        <Link key={link.href} className="hover:text-rose-300 whitespace-nowrap font-medium text-sm lg:text-base transition-colors" href={link.href}>
+                            {link.label}
+                        </Link>
+                    ))}
+                </div>
+
+                {/* Search Bar */}
+                <div className="hidden sm:block flex-1 max-w-[180px] md:max-w-[180px] lg:max-w-[260px] xl:max-w-xs min-w-0">
                 <TextField
                     size="small"
                     fullWidth
@@ -228,9 +259,17 @@ export default function Navbar({ onLoginClick }: NavbarProps) {
                 />
             </div>
 
-            <div className="flex gap-1 md:gap-4 items-center">
+            <div className="flex gap-1 md:gap-2 lg:gap-4 items-center flex-shrink-0">
+                <IconButton
+                    onClick={() => setMobileMenuOpen(true)}
+                    size="small"
+                    aria-label="Tìm kiếm"
+                    sx={{ display: { xs: 'inline-flex', sm: 'none' }, color: '#4b5563' }}
+                >
+                    <SearchIcon sx={{ fontSize: 24 }} />
+                </IconButton>
                 {isLoading ? (
-                    <div className="animate-pulse bg-gray-200 h-10 w-28 rounded-full" />
+                    <div className="animate-pulse bg-gray-200 h-9 md:h-10 w-24 md:w-28 rounded-full" />
                 ) : user ? (
                     <div className="flex items-center gap-1 md:gap-2">
                         <IconButton
@@ -239,7 +278,7 @@ export default function Navbar({ onLoginClick }: NavbarProps) {
                             size="small"
                         >
                             <Badge color="error" variant="dot" invisible={unreadNotifCount === 0}>
-                                <NotificationsRoundedIcon color="action" sx={{ fontSize: { xs: 26, md: 32 } }} />
+                                <NotificationsRoundedIcon color="action" sx={{ fontSize: { xs: 26, md: 28, lg: 32 } }} />
                             </Badge>
                         </IconButton>
                         <Popover
@@ -289,7 +328,7 @@ export default function Navbar({ onLoginClick }: NavbarProps) {
                         </Popover>
 
                         <IconButton id="profile-button" onClick={handleProfileMenuOpen} size="small">
-                            <PersonRoundedIcon color="action" sx={{ fontSize: { xs: 26, md: 32 } }} />
+                            <PersonRoundedIcon color="action" sx={{ fontSize: { xs: 26, md: 28, lg: 32 } }} />
                         </IconButton>
                         <Menu
                             id="profile-menu"
@@ -312,7 +351,7 @@ export default function Navbar({ onLoginClick }: NavbarProps) {
                         whileHover={{ scale: 1.05 }}
                         whileTap={{ scale: 0.9 }}
                         onClick={onLoginClick}
-                        className="bg-dark-pink text-white px-3 py-1.5 md:px-6 md:py-2 text-xs md:text-base rounded-full hover:bg-rose-300 whitespace-nowrap"
+                        className="bg-dark-pink text-white px-3 py-1.5 md:px-4 md:py-1.5 lg:px-6 lg:py-2 text-xs md:text-sm lg:text-base rounded-full hover:bg-rose-300 whitespace-nowrap cursor-pointer"
                     >
                         Đăng nhập
                     </motion.button>
@@ -320,54 +359,61 @@ export default function Navbar({ onLoginClick }: NavbarProps) {
 
                 {user && (user.role === "ADMIN" || user.role === "MANAGER" || user.role === "STAFF") ? (
                     <Link href="/admin">
-                        <SettingsOutlinedIcon sx={{ fontSize: { xs: 26, md: 32 } }} className="hover:text-rose-300 cursor-pointer text-gray-600" />
+                        <SettingsOutlinedIcon sx={{ fontSize: { xs: 26, md: 28, lg: 32 } }} className="hover:text-rose-300 cursor-pointer text-gray-600" />
                     </Link>
                 ) : (
                     <div
-                        ref={cartAnchorRef}
-                        className="cursor-pointer flex items-center"
-                        onMouseEnter={() => setIsCartOpen(true)}
-                        onMouseLeave={() => setIsCartOpen(false)}
+                        className="relative flex items-center"
+                        onMouseEnter={handleCartMouseEnter}
+                        onMouseLeave={handleCartMouseLeave}
                     >
-                        <Link href="/cart">
+                        <Link href="/cart" aria-label="Giỏ hàng" className="cursor-pointer flex items-center p-1">
                             <Badge badgeContent={cartItemCount} sx={{ "& .MuiBadge-badge": { backgroundColor: "#C26C85", color: "white" } }}>
-                                <ShoppingCartRoundedIcon color="action" sx={{ fontSize: { xs: 26, md: 32 } }} />
+                                <ShoppingCartRoundedIcon color="action" sx={{ fontSize: { xs: 26, md: 28, lg: 32 } }} />
                             </Badge>
                         </Link>
-                        <Popover
-                            open={isCartOpen}
-                            anchorEl={cartAnchorRef.current}
-                            onClose={() => setIsCartOpen(false)}
-                            anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
-                            transformOrigin={{ vertical: "top", horizontal: "right" }}
-                            slotProps={{ paper: { sx: { mt: 1, width: 320, borderRadius: 2, boxShadow: 4, p: 2, overflow: "hidden" } } }}
-                            disableRestoreFocus
-                            sx={{ pointerEvents: 'none' }}
-                        >
-                            <div style={{ pointerEvents: 'auto' }}>
-                                <h3 className="font-bold text-lg mb-3 text-gray-800">Giỏ hàng</h3>
-                                {cartItems.length > 0 ? (
-                                    <div className="max-h-60 overflow-y-auto">
-                                        {cartItems.slice(-2).reverse().map((item) => (
-                                            <div key={item.id} className="flex items-center gap-3 py-2 border-b border-gray-200 last:border-b-0">
-                                                <Image src={item.image} alt={item.name} width={50} height={50} className="rounded object-cover" />
-                                                <div className="flex-1 min-w-0">
-                                                    <p className="font-semibold text-sm text-gray-700 truncate">{item.name}</p>
-                                                    <p className="text-xs text-gray-500">{item.quantity} x {item.price.toLocaleString("vi-VN")}đ</p>
+                        <AnimatePresence>
+                            {isCartOpen && (
+                                <motion.div
+                                    initial={{ opacity: 0, y: 6 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    exit={{ opacity: 0, y: 6 }}
+                                    transition={{ duration: 0.15 }}
+                                    className="absolute right-0 top-full pt-2 w-72 sm:w-80 max-w-[calc(100vw-2rem)] z-50"
+                                >
+                                    <div className="bg-white rounded-xl shadow-lg border border-gray-100 p-4 overflow-hidden">
+                                        <h3 className="font-bold text-lg mb-3 text-gray-800">Giỏ hàng</h3>
+                                        {cartItems.length > 0 ? (
+                                            <div>
+                                                <div className="max-h-60 overflow-y-auto">
+                                                    {cartItems.slice(-2).reverse().map((item) => (
+                                                        <div key={item.id} className="flex items-center gap-3 py-2 border-b border-gray-200 last:border-b-0">
+                                                            <Image src={item.image} alt={item.name} width={50} height={50} className="rounded object-cover flex-shrink-0" />
+                                                            <div className="flex-1 min-w-0">
+                                                                <p className="font-semibold text-sm text-gray-700 truncate">{item.name}</p>
+                                                                <p className="text-xs text-gray-500">{item.quantity} x {item.price.toLocaleString("vi-VN")}đ</p>
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                                <div className="mt-3">
+                                                    <Link href="/cart" onClick={() => setIsCartOpen(false)}>
+                                                        <Button fullWidth variant="contained" sx={{ bgcolor: "#C26C85", borderRadius: '8px', "&:hover": { bgcolor: "#FDA4AF" } }}>
+                                                            Xem giỏ hàng
+                                                        </Button>
+                                                    </Link>
                                                 </div>
                                             </div>
-                                        ))}
-                                        <div className="mt-3">
-                                            <Link href="/cart" passHref>
-                                                <Button fullWidth variant="contained" sx={{ bgcolor: "#C26C85", borderRadius: '8px', "&:hover": { bgcolor: "#FDA4AF" } }}>Xem giỏ hàng</Button>
-                                            </Link>
-                                        </div>
+                                        ) : (
+                                            <p className="text-gray-500 text-center py-2">Trống</p>
+                                        )}
                                     </div>
-                                ) : <p className="text-gray-500 text-center py-2">Trống</p>}
-                            </div>
-                        </Popover>
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
                     </div>
                 )}
+            </div>
             </div>
 
             <Drawer
@@ -382,6 +428,44 @@ export default function Navbar({ onLoginClick }: NavbarProps) {
                         <CloseIcon />
                     </IconButton>
                 </Box>
+                <div className="mt-3 mb-2 sm:hidden">
+                    <TextField
+                        size="small"
+                        fullWidth
+                        placeholder="Tìm kiếm..."
+                        value={searchText}
+                        onChange={(e) => setSearchText(e.target.value)}
+                        onKeyDown={(e) => {
+                            if (e.key === "Enter" && searchText.trim()) {
+                                setMobileMenuOpen(false);
+                                router.push(`/shop?q=${encodeURIComponent(searchText.trim())}`);
+                            }
+                        }}
+                        InputProps={{
+                            endAdornment: (
+                                <InputAdornment position="end">
+                                    <IconButton edge="end" onClick={() => {
+                                        if (searchText.trim()) {
+                                            setMobileMenuOpen(false);
+                                            router.push(`/shop?q=${encodeURIComponent(searchText.trim())}`);
+                                        }
+                                    }}>
+                                        <SearchIcon />
+                                    </IconButton>
+                                </InputAdornment>
+                            ),
+                        }}
+                        sx={{
+                            '& .MuiOutlinedInput-root': {
+                                borderRadius: "9999px",
+                                bgcolor: '#f9fafb',
+                                '& fieldset': { borderColor: '#e5e7eb' },
+                                '&:hover fieldset': { borderColor: '#C26C85' },
+                                '&.Mui-focused fieldset': { borderColor: '#C26C85' },
+                            },
+                        }}
+                    />
+                </div>
                 <List>
                     {navLinks.map((link) => (
                         <ListItem key={link.href} disablePadding>
@@ -410,6 +494,6 @@ export default function Navbar({ onLoginClick }: NavbarProps) {
                     </Stack>
                 </Alert>
             </Snackbar>
-        </div>
+        </nav>
     );
 }

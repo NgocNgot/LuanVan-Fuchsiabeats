@@ -32,31 +32,33 @@ const cities = [
 
 const CityList = () => {
     return (
-        <div className="relative px-10 pb-10">
-            <div className="flex items-center gap-4 w-full">
-                <p className="text-start text-gray-800 font-rowdies text-3xl whitespace-nowrap">
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-8 md:pb-12 w-full">
+            <div className="flex items-center justify-between gap-3 sm:gap-4 w-full">
+                <p className="text-start text-gray-800 font-rowdies text-xl sm:text-2xl md:text-3xl whitespace-nowrap">
                     Địa điểm sự kiện
                 </p>
-                <div className="flex-1 h-[3px] bg-gradient-to-r from-gray-800 via-[#C26C85] to-[#C26C85] rounded-full" />
+                <div className="flex-1 h-[3px] bg-gradient-to-r from-gray-800 via-[#C26C85] to-[#C26C85] rounded-full hidden sm:block" />
 
                 <Link href="/events" passHref>
                     <motion.button
                         whileHover={{ scale: 1.05 }}
                         whileTap={{ scale: 0.9 }}
                         transition={{ type: "spring", stiffness: 300 }}
-                        className="border-2 border-dark-pink text-medium hover:bg-rose-300 hover:border-rose-300 hover:text-white text-dark-pink py-2 px-6 pr-3 rounded-full transition-colors"
+                        className="border-2 border-dark-pink text-xs sm:text-sm md:text-base hover:bg-rose-300 hover:border-rose-300 hover:text-white text-dark-pink py-1.5 sm:py-2 px-3 sm:px-6 rounded-full transition-colors whitespace-nowrap flex items-center gap-1 flex-shrink-0"
                     >
-                        Xem thêm <KeyboardArrowRightIcon />
+                        Xem thêm <KeyboardArrowRightIcon fontSize="small" />
                     </motion.button>
                 </Link>
             </div>
-            <div className="container mt-4">
+            <div className="mt-4 sm:mt-6 w-full">
                 <Swiper
                     spaceBetween={16}
-                    slidesPerView={1}
+                    slidesPerView={1.25}
                     breakpoints={{
-                        640: { slidesPerView: 2 },
-                        1024: { slidesPerView: 4 },
+                        480: { slidesPerView: 1.6, spaceBetween: 14 },
+                        640: { slidesPerView: 2, spaceBetween: 16 },
+                        768: { slidesPerView: 3, spaceBetween: 16 },
+                        1024: { slidesPerView: 4, spaceBetween: 18 },
                     }}
                 >
                     {cities.map((city) => (
@@ -64,25 +66,23 @@ const CityList = () => {
                             <Link
                                 href={city.name === "Khác" ? "/events" : `/events?city=${encodeURIComponent(city.name)}`}
                                 passHref
-                                className="cursor-pointer"
+                                className="cursor-pointer block"
                             >
-                                <div className="relative group w-full h-[280px] rounded-2xl overflow-hidden">
+                                <div className="relative group w-full h-[220px] sm:h-[260px] md:h-[280px] lg:h-[300px] rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition-shadow">
                                     <Image
                                         src={city.image}
                                         alt={city.name}
                                         fill
-                                        className="object-cover"
+                                        className="object-cover transition-transform duration-700 ease-out group-hover:scale-110"
                                     />
                                     {/* Overlay */}
-                                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end justify-center">
-                                        <p className="text-white text-2xl font-bold mb-4">
+                                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent flex items-end justify-center p-4 sm:p-5 group-hover:from-black/90 transition-colors">
+                                        <p className="text-white text-lg sm:text-xl md:text-2xl font-bold drop-shadow-md group-hover:scale-105 transition-transform duration-300">
                                             {city.name}
                                         </p>
                                     </div>
                                 </div>
-
                             </Link>
-
                         </SwiperSlide>
                     ))}
                 </Swiper>

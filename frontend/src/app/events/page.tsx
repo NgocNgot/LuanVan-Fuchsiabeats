@@ -124,12 +124,12 @@ function EventsContent() {
     };
 
     return (
-        <div className="container mx-auto px-10 text-gray-800">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 pb-10 text-gray-800">
             <Breadcrumb items={[{ name: "Sự kiện", href: "/events" }]} />
 
             <Grid container spacing={3} className="pt-3">
                 {/* Sidebar Lọc */}
-                <Grid size={{ xs: 12, sm: 3 }}>
+                <Grid size={{ xs: 12, md: 3 }}>
                     <EventFilterSidebar
                         activeFilters={activeFilters}
                         onFilterChange={handleFilterChange}
@@ -137,7 +137,7 @@ function EventsContent() {
                 </Grid>
 
                 {/* Danh sách Sự kiện */}
-                <Grid size={{ xs: 12, sm: 9 }}>
+                <Grid size={{ xs: 12, md: 9 }}>
                     {/* Thanh Sắp xếp */}
                     <div className="flex items-center justify-end mb-4">
                         <div className="flex items-center space-x-2">
@@ -169,7 +169,7 @@ function EventsContent() {
                                 initial="hidden"
                                 animate="visible"
                                 exit="hidden"
-                                className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4"
+                                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
                             >
                                 <AnimatePresence>
                                     {currentEvents.map((event) => (

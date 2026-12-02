@@ -34,7 +34,7 @@ const ImageSlider: React.FC<ImageSliderProps> = ({ images, productName }) => {
 
     return (
         <div className="w-full">
-            <Grid container spacing={4}>
+            <Grid container spacing={{ xs: 1.5, sm: 2, md: 3 }}>
                 {/* Main Slider */}
                 <Grid size={9}>
                     <Swiper
@@ -68,7 +68,7 @@ const ImageSlider: React.FC<ImageSliderProps> = ({ images, productName }) => {
 
                 {/* Thumbnail Slider */}
                 <Grid size={3}>
-                    <div className="max-w-[490px] mx-auto">
+                    <div className="max-w-[104px] mx-auto">
                         <Swiper
                             onSwiper={setThumbsSwiper}
                             direction="vertical"
@@ -78,18 +78,19 @@ const ImageSlider: React.FC<ImageSliderProps> = ({ images, productName }) => {
                             freeMode={true}
                             watchSlidesProgress={true}
                             modules={[FreeMode, Navigation, Thumbs]}
-                            className="mySwiper h-[490px]"
+                            className="mySwiper h-[230px] sm:h-[360px] md:h-[420px] lg:h-[490px]"
                         >
                             {images.map((image, index) => (
                                 <SwiperSlide
                                     key={index}
-                                    className="!w-[104px] !h-[104px] opacity-90 hover:opacity-100 hover:shadow-md transition duration-300 cursor-pointer overflow-hidden border-2 border-transparent swiper-slide-thumb-active:opacity-100 swiper-slide-thumb-active:border-pink-600"
+                                    className="!w-full !h-auto max-w-[104px] aspect-square opacity-90 hover:opacity-100 hover:shadow-md transition duration-300 cursor-pointer overflow-hidden border-2 border-transparent swiper-slide-thumb-active:opacity-100 swiper-slide-thumb-active:border-pink-600"
                                 >
-                                    <div className="relative w-[104px] h-[104px] ">
+                                    <div className="relative w-full aspect-square">
                                         <Image
                                             src={image.url}
                                             alt={image.alt || `${productName} - Thumbnail ${index + 1}`}
                                             fill
+                                            sizes="104px"
                                             style={{ objectFit: 'cover' }}
                                         />
                                     </div>

@@ -17,6 +17,7 @@ import { vi } from "date-fns/locale";
 import { motion } from "framer-motion";
 import { Calendar, MapPin } from "lucide-react";
 import Breadcrumb from "@/app/components/layout/user/Breadcrumb";
+import RelatedEvents from "@/app/components/layout/user/RelatedEvents";
 
 function EventTicket({ event }: { event: Event }) {
     const router = useRouter();
@@ -25,17 +26,6 @@ function EventTicket({ event }: { event: Event }) {
         locale: vi,
     });
     const isEventPassed = new Date() > eventTime;
-    const tornEdgeLeftStyle = {
-        maskImage: 'radial-gradient(circle at 0 50%, transparent 7px, black 4.5px)',
-        maskRepeat: 'repeat-y',
-        maskSize: 'auto 24px',
-    };
-
-    const tornEdgeRightStyle = {
-        maskImage: 'radial-gradient(circle at 100% 50%, transparent 7px, black 4.5px)',
-        maskRepeat: 'repeat-y',
-        maskSize: 'auto 24px',
-    };
     const handleBuyNowClick = () => {
         if (!isEventPassed) {
             router.push(`/event/${event.slug}/stage`);
@@ -43,22 +33,21 @@ function EventTicket({ event }: { event: Event }) {
     };
 
     return (
-        <div className="relative md:grid md:grid-cols-5 min-h-[428px]">
+        <div className="relative flex flex-col lg:grid lg:grid-cols-5 lg:min-h-[428px] rounded-xl lg:rounded-none overflow-hidden lg:overflow-visible">
             <div
-                className="relative md:col-span-2 p-6 pl-8 py-10 flex flex-col bg-gray-700 text-white"
-                style={tornEdgeLeftStyle}
+                className="relative lg:col-span-2 p-5 sm:p-6 lg:pl-8 lg:py-10 flex flex-col bg-gray-700 text-white lg:[mask-image:radial-gradient(circle_at_0_50%,transparent_7px,black_4.5px)] lg:[mask-repeat:repeat-y] lg:[mask-size:auto_24px]"
             >
-                <h1 className="text-2xl font-bold mb-6">
+                <h1 className="text-xl sm:text-2xl font-bold mb-4 lg:mb-6">
                     [{event.eventType}] - {event.name}
                 </h1>
 
-                <div className="space-y-3 text-gray-200 mb-6">
+                <div className="space-y-3 text-gray-200 mb-6 text-sm sm:text-base">
                     <div className="flex items-center gap-2">
-                        <Calendar size={18} className="text-rose-300" />
+                        <Calendar size={18} className="text-rose-300 flex-shrink-0" />
                         <span>{formattedDateTime}</span>
                     </div>
                     <div className="flex items-start gap-2">
-                        <MapPin size={22} className="text-rose-300 mt-1" />
+                        <MapPin size={20} className="text-rose-300 mt-0.5 flex-shrink-0" />
                         <div>
                             <span className="font-semibold">{event.place.name}</span>
                             <p className="text-sm text-gray-400">{event.place.address}, {event.place.city}</p>
@@ -72,31 +61,30 @@ function EventTicket({ event }: { event: Event }) {
                     onClick={handleBuyNowClick}
                     className={`mt-auto w-full py-3 px-4 rounded-lg transition-colors ${isEventPassed
                         ? "bg-gray-500 text-gray-300 cursor-not-allowed"
-                        : "bg-dark-pink text-white hover:bg-rose-300"
+                        : "bg-dark-pink text-white hover:bg-rose-300 cursor-pointer"
                         }`}
                 >
                     {isEventPassed ? "SỰ KIỆN ĐÃ DIỄN RA" : "MUA VÉ NGAY"}
                 </motion.button>
-                <div className="absolute top-4 bottom-4 right-0 translate-x-2/5 w-[4px] hidden md:block
+                <div className="absolute top-4 bottom-4 right-0 translate-x-2/5 w-[4px] hidden lg:block
                                 bg-[repeating-linear-gradient(to_bottom,theme(colors.white)_0,theme(colors.white)_10px,transparent_5px,transparent_16px)]"
                 ></div>
             </div>
 
             <div
-                className="md:col-span-3 relative min-h-[428px] md:min-h-0 overflow-hidden"
-                style={tornEdgeRightStyle}
+                className="lg:col-span-3 relative aspect-[16/10] sm:aspect-[16/9] lg:aspect-auto lg:min-h-[428px] overflow-hidden lg:[mask-image:radial-gradient(circle_at_100%_50%,transparent_7px,black_4.5px)] lg:[mask-repeat:repeat-y] lg:[mask-size:auto_24px]"
             >
                 <Image
                     src={event.image}
                     alt={event.name}
                     fill
                     className="object-cover"
-                    sizes="(max-width: 768px) 100vw, 67vw"
+                    sizes="(max-width: 1024px) 100vw, 60vw"
                     priority
                 />
             </div>
-            <div className="bg-white absolute top-0 left-2/5 -translate-y-1/2 -translate-x-1/2 w-14 h-14 rounded-full hidden md:block"></div>
-            <div className="absolute bottom-0 left-2/5 translate-y-1/2 -translate-x-1/2 w-14 h-14 rounded-full bg-white hidden md:block"></div>
+            <div className="bg-white absolute top-0 left-2/5 -translate-y-1/2 -translate-x-1/2 w-14 h-14 rounded-full hidden lg:block"></div>
+            <div className="absolute bottom-0 left-2/5 translate-y-1/2 -translate-x-1/2 w-14 h-14 rounded-full bg-white hidden lg:block"></div>
         </div>
     );
 }
@@ -155,7 +143,7 @@ function ZoneCard({ zone, eventSeats, onClick, isEventPassed }: ZoneCardProps) {
     const availableSeats = eventSeats.filter(seat => !seat.isBooked).length;
     const isSoldOut = availableSeats === 0 && totalSeats > 0;
     const isClickDisabled = isSoldOut || isEventPassed;
-    let containerClasses = "flex justify-between text-sm items-center p-4 transition-colors ";
+    let containerClasses = "flex justify-between gap-3 text-sm items-center p-4 transition-colors ";
     if (isSoldOut) {
         containerClasses += "opacity-60 cursor-not-allowed bg-gray-600";
     } else if (isEventPassed) {
@@ -169,11 +157,11 @@ function ZoneCard({ zone, eventSeats, onClick, isEventPassed }: ZoneCardProps) {
             className={containerClasses}
         >
 
-            <h3 className="font-semibold uppercase text-white">
+            <h3 className="font-semibold uppercase text-white flex-1 min-w-0">
                 {zone.type ? `[${zone.type}] - ` : ''}{zone.name}
             </h3>
 
-            <div>
+            <div className="flex-shrink-0 whitespace-nowrap">
                 {isEventPassed ? (
                     <span className="text-gray-300 font-semibold">{zone.price.toLocaleString("vi-VN")} đ</span>
                 ) : isSoldOut ? (
@@ -228,13 +216,13 @@ export default function EventDetailPage() {
     }, [slug]);
 
     if (loading) {
-        return <div className="container mx-auto px-10 py-20 text-center">Đang tải...</div>;
+        return <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-20 text-center">Đang tải...</div>;
     }
     if (error) {
-        return <div className="container mx-auto px-10 py-20 text-center text-red-500">{error}</div>;
+        return <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-20 text-center text-red-500">{error}</div>;
     }
     if (!event) {
-        return <div className="container mx-auto px-10 py-20 text-center">Không tìm thấy sự kiện.</div>;
+        return <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-20 text-center">Không tìm thấy sự kiện.</div>;
     }
     const isEventPassed = new Date() > new Date(event.time);
     const breadcrumbItems = [
@@ -243,13 +231,13 @@ export default function EventDetailPage() {
     ];
 
     return (
-        <div className="container mx-auto px-10 text-gray-800 mb-12 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 text-gray-800 mb-12 bg-white">
             <Breadcrumb items={breadcrumbItems} />
-            <div className="mt-2">
+            <div className="mt-3 lg:mt-6">
                 <EventTicket event={event} />
             </div>
 
-            <div className="lg:grid lg:grid-cols-3 lg:gap-6 mt-10">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-6 mt-8 lg:mt-10">
                 <div className="lg:col-span-2">
                     <EventDescription description={event.description} />
                 </div>
@@ -291,6 +279,12 @@ export default function EventDetailPage() {
                     )}
                 </div>
             </div>
+
+            <RelatedEvents
+                currentEventId={event._id}
+                eventType={event.eventType}
+                city={event.place.city}
+            />
         </div>
     );
 }

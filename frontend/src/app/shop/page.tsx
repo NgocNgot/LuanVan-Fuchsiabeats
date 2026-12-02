@@ -78,7 +78,7 @@ function ShopContent() {
         const value = e.target.value;
         setSortOption(value);
 
-        let sortedProducts = [...products];
+        const sortedProducts = [...products];
         switch (value) {
             case "newest":
                 sortedProducts.sort((a, b) => new Date(b.releaseDate).getTime() - new Date(a.releaseDate).getTime());
@@ -123,10 +123,10 @@ function ShopContent() {
     };
 
     return (
-        <div className="container mx-auto px-10 text-gray-800">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 pb-10 text-gray-800">
             <Breadcrumb items={[{ name: "Cửa hàng", href: "/shop" }]} />
             <Grid container spacing={3} className="pt-3">
-                <Grid size={{ xs: 12, sm: 3 }}>
+                <Grid size={{ xs: 12, md: 3 }}>
 
                     <FilterSidebar
                         activeFilters={{ categoryName, format, artistSlug, minPrice, maxPrice, releaseDateTo }}
@@ -134,15 +134,15 @@ function ShopContent() {
                     />
 
 
-                    <div className="mt-10">
+                    <div className="mt-6 md:mt-10">
                         <VoucherList />
                     </div>
 
                 </Grid>
-                <Grid size={{ xs: 12, sm: 9 }}>
+                <Grid size={{ xs: 12, md: 9 }}>
                     <div
                         className={clsx(
-                            "flex items-center mb-4",
+                            "flex flex-wrap items-center gap-2 mb-4",
                             q ? "justify-between" : "justify-end"
                         )}
                     >
@@ -195,7 +195,7 @@ function ShopContent() {
                                 initial="hidden"
                                 animate="visible"
                                 exit="hidden"
-                                className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4"
+                                className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4"
                             >
                                 <AnimatePresence>
                                     {currentProducts.map((p) => (

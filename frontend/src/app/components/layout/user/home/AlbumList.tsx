@@ -120,14 +120,16 @@ const AlbumList = () => {
 
     return (
         <>
-            <div className="relative py-10">
-                <div className="container mx-auto px-10">
+            <div className="relative pt-20 pb-12">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8 lg:px-10">
                     <Swiper
-                        spaceBetween={16}
+                        spaceBetween={20}
                         slidesPerView={1}
                         breakpoints={{
-                            640: { slidesPerView: 2 },
-                            1024: { slidesPerView: 4 },
+                            480: { slidesPerView: 1.5, spaceBetween: 16 },
+                            640: { slidesPerView: 2, spaceBetween: 20 },
+                            768: { slidesPerView: 2.5, spaceBetween: 20 },
+                            1024: { slidesPerView: 4, spaceBetween: 24 },
                         }}
                         loop={true}
                     >

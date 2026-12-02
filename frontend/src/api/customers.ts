@@ -3,7 +3,9 @@ import { Customer } from "@/types/Customer";
 import { User } from "@/types/User";
 import { apiFetch, apiMutate } from "../../utils/api";
 
-const API_URL = "http://localhost:8000/api/customers";
+import { API_BASE_URL } from "./config";
+
+const API_URL = `${API_BASE_URL}/api/customers`;
 
 export const getCustomerByUserId = async (userId: string, token: string) => {
   try {
@@ -26,7 +28,7 @@ export const getCustomerIdFromToken = async (
   token: string
 ): Promise<string | null> => {
   try {
-    const userRes = await axios.get("http://localhost:8000/api/users/me", {
+    const userRes = await axios.get(`${API_BASE_URL}/api/users/me`, {
       headers: { Authorization: `Bearer ${token}` },
     });
     const user = userRes.data.user;

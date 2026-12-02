@@ -7,9 +7,9 @@ export default function Footer() {
     return (
         <footer className="mt-15">
 
-            <div className="bg-rose-50 text-gray-800 py-6 px-8">
-                <div className="container mx-auto grid grid-cols-1 md:grid-cols-4 gap-8">
-                    <div className="flex items-start justify-center md:justify-start">
+            <div className="bg-rose-50 text-gray-800 py-6 px-4 sm:px-6 lg:px-8">
+                <div className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+                    <div className="flex items-start justify-center sm:justify-start">
                         <Image
                             src="https://pub-394a1c2da0f349e4b438d23154bd1c47.r2.dev/Logo.png"
                             alt="Fuchsia Beats Logo"
@@ -85,13 +85,13 @@ export default function Footer() {
                         <div className="space-y-4 text-sm">
                             <div>
                                 <p className="font-semibold">Hỗ trợ khách hàng</p>
-                                <a href="mailto:fuchsia_cskh@gmail.com" className="text-dark-pink hover:underline break-all">
+                                <a href="mailto:fuchsia_cskh@gmail.com" className="text-dark-pink hover:underline break-words">
                                     fuchsia_cskh@gmail.com
                                 </a>
                             </div>
                             <div>
                                 <p className="font-semibold">Liên hệ hợp tác</p>
-                                <a href="mailto:fuchsia_contact@gmail.com" className="text-dark-pink hover:underline break-all">
+                                <a href="mailto:fuchsia_contact@gmail.com" className="text-dark-pink hover:underline break-words">
                                     fuchsia_contact@gmail.com
                                 </a>
                             </div>

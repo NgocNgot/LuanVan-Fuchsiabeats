@@ -116,8 +116,7 @@ export default function Home() {
           </>
         ) : (
           <>
-
-            <p className="text-center text-white font-rowdies text-3xl relative -mt-22 z-10">
+            <p className="text-center text-white font-rowdies text-2xl sm:text-3xl relative -mt-20 sm:-mt-22 md:-mt-20 lg:-mt-22 z-10">
               Album mới nhất
             </p>
             <AlbumList />

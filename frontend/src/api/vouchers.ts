@@ -2,7 +2,9 @@ import axios from "axios";
 import { Voucher, ApplyVoucherResponse } from "@/types/Voucher";
 import { apiFetch, apiMutate } from "../../utils/api";
 
-const API_URL = "http://localhost:8000/api/vouchers";
+import { API_BASE_URL } from "./config";
+
+const API_URL = `${API_BASE_URL}/api/vouchers`;
 
 export const applyVoucherAPI = async (
   voucherCode: string,

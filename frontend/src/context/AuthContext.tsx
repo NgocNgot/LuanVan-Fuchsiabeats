@@ -44,7 +44,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             const res = await apiLogin(credentials);
             if (res?.token) {
                 localStorage.setItem("token", res.token);
-                Cookies.set("token", res.token, { expires: 7 });
+                Cookies.set("token", res.token, {
+                    expires: 7,
+                    sameSite: "lax",
+                    secure: window.location.protocol === "https:",
+                });
 
                 // Đồng bộ giỏ hàng
                 const localCartString = localStorage.getItem("cart");
@@ -70,7 +74,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     const logout = () => {
         localStorage.removeItem("token");
-        Cookies.remove("token");
+        Cookies.remove("token", { path: "/" });
         setUser(null);
         window.location.href = "/";
     };

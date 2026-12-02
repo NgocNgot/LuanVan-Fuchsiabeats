@@ -1,7 +1,9 @@
 import axios from "axios";
 import { Cart } from "@/types/Cart";
 
-const API_URL = "http://localhost:8000/api/carts";
+import { API_BASE_URL } from "./config";
+
+const API_URL = `${API_BASE_URL}/api/carts`;
 
 export const addToCartAPI = async (
   customerId: string,

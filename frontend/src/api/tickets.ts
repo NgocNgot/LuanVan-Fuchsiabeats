@@ -3,7 +3,9 @@ import Cookies from "js-cookie";
 import { Ticket } from "@/types/Ticket";
 import { apiFetch } from "../../utils/api";
 
-const API_URL = "http://localhost:8000/api/tickets";
+import { API_BASE_URL } from "./config";
+
+const API_URL = `${API_BASE_URL}/api/tickets`;
 
 const getAuthHeaders = () => {
   const token = Cookies.get("token");

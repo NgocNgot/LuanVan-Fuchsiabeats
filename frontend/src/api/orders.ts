@@ -3,7 +3,9 @@ import Cookies from "js-cookie";
 import { Order } from "@/types/Order";
 import { apiFetch, apiMutate } from "../../utils/api";
 
-const API_URL = "http://localhost:8000/api/orders";
+import { API_BASE_URL } from "./config";
+
+const API_URL = `${API_BASE_URL}/api/orders`;
 
 interface OrderItemPayload {
   id: string;

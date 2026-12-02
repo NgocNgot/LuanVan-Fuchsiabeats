@@ -89,7 +89,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             />
 
             {/* Nội dung trang */}
-            <div className="pt-20">{children}</div>
+            <div className="pt-16 md:pt-20">{children}</div>
             <Footer />
         </>
     );

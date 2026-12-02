@@ -3,7 +3,9 @@ import Cookies from "js-cookie";
 import { Booking } from "@/types/Booking";
 import { apiFetch, apiMutate } from "../../utils/api";
 
-const API_URL = "http://localhost:8000/api/bookings";
+import { API_BASE_URL } from "./config";
+
+const API_URL = `${API_BASE_URL}/api/bookings`;
 
 interface CreateBookingPayload {
   customerId: string;

@@ -38,7 +38,11 @@ export default function LoginModal({ open, onClose, onOpenRegister }: LoginModal
         setIsLoading(true);
         setError("");
         try {
-            const response: any = await login({ email: `${email}@gmail.com`, password });
+            const trimmedEmail = email.trim();
+            const normalizedEmail = trimmedEmail.includes("@")
+                ? trimmedEmail
+                : `${trimmedEmail}@gmail.com`;
+            const response: any = await login({ email: normalizedEmail, password });
             console.log("Đăng nhập thành công.");
 
             const roleData = response?.user?.role || response?.data?.user?.role;
@@ -120,11 +124,11 @@ export default function LoginModal({ open, onClose, onOpenRegister }: LoginModal
                                     onChange={(e) => setEmail(e.target.value)}
                                     InputProps={{
                                         sx: { borderRadius: "8px" },
-                                        endAdornment: (
+                                        endAdornment: !email.includes("@") ? (
                                             <InputAdornment position="end">
                                                 @gmail.com
                                             </InputAdornment>
-                                        ),
+                                        ) : undefined,
                                     }}
                                     FormHelperTextProps={{
                                         sx: { minHeight: "20px", marginLeft: 0 },
